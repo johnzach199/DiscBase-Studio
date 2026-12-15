@@ -48,13 +48,17 @@ export class VersionService {
     const unpackedRoot = baseRoot.endsWith('app.asar')
       ? baseRoot.replace(/app\.asar$/, 'app.asar.unpacked')
       : '';
-    const candidates = [
-      unpackedRoot ? path.resolve(unpackedRoot, relPath) : '',
-      this.appRoot ? path.resolve(this.appRoot, relPath) : '',
-      process.env.APP_ROOT_DIR ? path.resolve(process.env.APP_ROOT_DIR, relPath) : '',
-      typeof __dirname !== 'undefined' ? path.resolve(__dirname, '..', relPath) : '',
-      path.resolve(process.cwd(), relPath),
-    ].filter(Boolean);
+    const candidates = this.appRoot
+      ? [
+          unpackedRoot ? path.resolve(unpackedRoot, relPath) : '',
+          path.resolve(this.appRoot, relPath),
+        ].filter(Boolean)
+      : [
+          unpackedRoot ? path.resolve(unpackedRoot, relPath) : '',
+          process.env.APP_ROOT_DIR ? path.resolve(process.env.APP_ROOT_DIR, relPath) : '',
+          typeof __dirname !== 'undefined' ? path.resolve(__dirname, '..', relPath) : '',
+          path.resolve(process.cwd(), relPath),
+        ].filter(Boolean);
 
     for (const c of candidates) {
       if (fs.existsSync(c)) return c;

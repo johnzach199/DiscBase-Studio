@@ -77,16 +77,27 @@ test('extractLatestFromReleaseJson parses release tag, URL, and assets', () => {
 });
 
 test('VersionService defaults to johnzach199/DiscBase-Studio, detects outdated releases, and falls back to tags', async () => {
+  const prevCwd = process.cwd();
+  const prevAppRootEnv = process.env.APP_ROOT_DIR;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'discbase-version-test-'));
   const appDir = path.join(tmpDir, 'app');
   const dataDir = path.join(tmpDir, 'data');
+  const ciCwdDir = path.join(tmpDir, 'ci-cwd');
   fs.mkdirSync(appDir, { recursive: true });
   fs.mkdirSync(dataDir, { recursive: true });
+  fs.mkdirSync(ciCwdDir, { recursive: true });
 
   try {
     fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ version: '2.8.0' }));
+    // Simulate CI step generating build-info.json in cwd / APP_ROOT_DIR before running npm test
+    fs.writeFileSync(
+      path.join(ciCwdDir, 'build-info.json'),
+      JSON.stringify({ version: '9.9.9', repo: 'other/Repo' })
+    );
+    process.chdir(ciCwdDir);
+    process.env.APP_ROOT_DIR = ciCwdDir;
 
-    // 0. Default repo falls back to johnzach199/DiscBase-Studio automatically
+    // 0. Default repo falls back to johnzach199/DiscBase-Studio automatically and ignores cwd build-info.json
     const svcDefault = new VersionService({ dataDir, appRoot: appDir });
     assert.equal(svcDefault.getConfig().repo, 'johnzach199/DiscBase-Studio');
     assert.equal(svcDefault.getCurrentVersion(), '2.8.0');
@@ -159,7 +170,20 @@ test('VersionService defaults to johnzach199/DiscBase-Studio, detects outdated r
 
     // 4. Invalid repository string throws cleanly on saveConfig
     assert.throws(() => svcErr.saveConfig({ repo: 'not a valid repo!' }));
+
+    // 5. build-info.json inside appRoot overrides package.json cleanly
+    fs.writeFileSync(
+      path.join(appDir, 'build-info.json'),
+      JSON.stringify({ version: '2.9.0', repo: 'johnzach199/DiscBase-Studio' })
+    );
+    assert.equal(svcDefault.getCurrentVersion(), '2.9.0');
   } finally {
+    process.chdir(prevCwd);
+    if (prevAppRootEnv === undefined) {
+      delete process.env.APP_ROOT_DIR;
+    } else {
+      process.env.APP_ROOT_DIR = prevAppRootEnv;
+    }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
