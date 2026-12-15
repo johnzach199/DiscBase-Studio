@@ -14,6 +14,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Languages,
   Plus,
   Save,
   Trash2,
@@ -26,6 +27,8 @@ import {
   createEmptySong,
   getAlbumActivityInfo,
   safeHttpUrl,
+  SONG_EXECUTION_OPTIONS,
+  toElot743Greeklish,
   validateAlbum,
 } from '../utils/catalogMath';
 
@@ -37,7 +40,7 @@ interface AlbumSheetEditorProps {
   onChange: (album: Album) => void;
   onSave: () => Promise<void>;
   onBackToCatalog: () => void;
-  onExportAlbum?: (id: number, format: 'xlsx' | 'numbers') => void;
+  onExportAlbum?: (id: number, format: 'xlsx' | 'numbers', hiddenCols?: string[]) => void;
 }
 
 type SongColKey =
@@ -45,6 +48,7 @@ type SongColKey =
   | 'disc_number'
   | 'title_gr'
   | 'title_en'
+  | 'execution_type'
   | 'full_track'
   | 'pot_pouri'
   | 'duration_min'
@@ -77,6 +81,7 @@ const ALL_SONG_COLUMNS: SongColumnDef[] = [
   { key: 'disc_number', label: 'CD #', shortLabel: 'CD #', thBaseClass: 'w-16 text-center' },
   { key: 'title_gr', label: 'Title GR (Τίτλος)', shortLabel: 'Title GR', thBaseClass: 'min-w-[200px] sm:min-w-[230px]' },
   { key: 'title_en', label: 'Title EN', shortLabel: 'Title EN', thBaseClass: 'min-w-[200px]' },
+  { key: 'execution_type', label: 'Execution (Εκτέλεση)', shortLabel: 'Execution', thBaseClass: 'min-w-[140px]' },
   { key: 'full_track', label: 'Full Track', shortLabel: 'Full Track', thBaseClass: 'text-center whitespace-nowrap' },
   { key: 'pot_pouri', label: 'Pot-Pouri', shortLabel: 'Pot-Pouri', thBaseClass: 'text-center whitespace-nowrap' },
   { key: 'duration_min', label: 'Min', shortLabel: 'Min', thBaseClass: 'w-16 text-center' },
@@ -270,6 +275,7 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
     }
 
     if (e.key === 'ArrowDown') {
+      if (e.currentTarget instanceof HTMLSelectElement) return;
       e.preventDefault();
       if (rowIdx + 1 < indexedVisibleSongs.length) {
         focusSongCell(rowIdx + 1, colKey);
@@ -278,6 +284,7 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
     }
 
     if (e.key === 'ArrowUp') {
+      if (e.currentTarget instanceof HTMLSelectElement) return;
       e.preventDefault();
       if (rowIdx - 1 >= 0) {
         focusSongCell(rowIdx - 1, colKey);
@@ -352,6 +359,54 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
     });
   };
 
+  const updateSongGreekField = (
+    idx: number,
+    grKey: 'title_gr' | 'composer_gr' | 'songwriter_gr' | 'singer_gr',
+    enKey: 'title_en' | 'composer_en' | 'songwriter_en' | 'singer_en',
+    nextGreekValue: string
+  ) => {
+    const currentSong = album.songs[idx];
+    if (!currentSong) return;
+    const prevGreek = currentSong[grKey] || '';
+    const prevAutoEn = toElot743Greeklish(prevGreek);
+    const currentEn = currentSong[enKey] || '';
+    const shouldSyncEn = currentEn.trim() === '' || currentEn === prevAutoEn;
+
+    const patch: Partial<Song> = { [grKey]: nextGreekValue };
+    if (shouldSyncEn) {
+      patch[enKey] = toElot743Greeklish(nextGreekValue);
+    }
+    updateSong(idx, patch);
+  };
+
+  const fillAllEmptyGreeklish = () => {
+    const pairs: Array<
+      [
+        'title_gr' | 'composer_gr' | 'songwriter_gr' | 'singer_gr',
+        'title_en' | 'composer_en' | 'songwriter_en' | 'singer_en'
+      ]
+    > = [
+      ['title_gr', 'title_en'],
+      ['composer_gr', 'composer_en'],
+      ['songwriter_gr', 'songwriter_en'],
+      ['singer_gr', 'singer_en'],
+    ];
+    let changed = false;
+    const nextSongs = album.songs.map((song) => {
+      const updated = { ...song };
+      for (const [grKey, enKey] of pairs) {
+        if (!updated[enKey]?.trim() && updated[grKey]?.trim()) {
+          updated[enKey] = toElot743Greeklish(updated[grKey]);
+          changed = true;
+        }
+      }
+      return updated;
+    });
+    if (changed) {
+      onChange({ ...album, songs: nextSongs });
+    }
+  };
+
   const addSongRow = (asMedleySubRow = false, targetDisc?: number) => {
     const nextIndex = album.songs.length;
     const chosenDisc =
@@ -378,6 +433,7 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
     }
     if (album.album_artist && album.album_artist !== 'ΔΙΑΦΟΡΟΙ') {
       newSong.singer_gr = album.album_artist;
+      newSong.singer_en = toElot743Greeklish(album.album_artist);
     }
     const nextSongs = [...album.songs, newSong];
     const nextStats = computeAlbumStats(nextSongs);
@@ -523,9 +579,9 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
 
   // Compute exact footer cells summing cleanly to visibleColumnsList.length + 1 (Row column)
   const renderFooterRow = () => {
-    const leadCount = (['track_no', 'disc_number', 'title_gr', 'title_en'] as SongColKey[]).filter(
-      (k) => visibleCols[k]
-    ).length;
+    const leadCount = (
+      ['track_no', 'disc_number', 'title_gr', 'title_en', 'execution_type'] as SongColKey[]
+    ).filter((k) => visibleCols[k]).length;
     const durCount = (['duration_min', 'duration_sec'] as SongColKey[]).filter(
       (k) => visibleCols[k]
     ).length;
@@ -681,7 +737,13 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
             <>
               <button
                 type="button"
-                onClick={() => onExportAlbum(album.id!, 'xlsx')}
+                onClick={() =>
+                  onExportAlbum(
+                    album.id!,
+                    'xlsx',
+                    hiddenColumnsList.map((c) => c.key)
+                  )
+                }
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
@@ -689,7 +751,13 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => onExportAlbum(album.id!, 'numbers')}
+                onClick={() =>
+                  onExportAlbum(
+                    album.id!,
+                    'numbers',
+                    hiddenColumnsList.map((c) => c.key)
+                  )
+                }
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
@@ -867,20 +935,6 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
           </div>
 
           <div>
-            <label htmlFor="field-return-date" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Return Date (Ημ. Επιστροφής)
-            </label>
-            <input
-              id="field-return-date"
-              type="text"
-              value={album.return_date}
-              onChange={(e) => updateField('return_date', e.target.value)}
-              placeholder="DD-MM-YYYY"
-              className={`${INPUT_BASE} font-mono-tabular`}
-            />
-          </div>
-
-          <div>
             <label htmlFor="field-album-time" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Album Time (Auto-Computed)
             </label>
@@ -894,7 +948,7 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
             />
           </div>
 
-          <div>
+          <div className="sm:col-span-2">
             <label htmlFor="field-producer" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Producer (Παραγωγός)
             </label>
@@ -1076,12 +1130,12 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setShowColumnsPanel((v) => !v)}
               aria-expanded={showColumnsPanel}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
                 showColumnsPanel || hiddenColumnsList.length > 0
                   ? 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800'
                   : 'text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -1096,15 +1150,25 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
             <button
               type="button"
               onClick={toggleAepiAndNotes}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer whitespace-nowrap"
             >
               {aepiAndNotesVisible ? 'Hide AEPI % & Notes' : 'Show AEPI % & Notes'}
             </button>
 
             <button
               type="button"
+              onClick={fillAllEmptyGreeklish}
+              title="Fill empty Title EN, Composer EN, Songwriter EN & Singer EN fields using ELOT-743 Greeklish"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Languages className="w-3.5 h-3.5" />
+              <span>Auto-Fill Greeklish</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => addSongRow(false, maxDisc + 1)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-md transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-md transition-colors cursor-pointer whitespace-nowrap"
             >
               <Disc className="w-3.5 h-3.5" />
               <span>+ Add CD {maxDisc + 1}</span>
@@ -1113,7 +1177,7 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
             <button
               type="button"
               onClick={() => addSongRow(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Pot-Pouri Sub-Track</span>
@@ -1122,7 +1186,7 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
             <button
               type="button"
               onClick={() => addSongRow(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 rounded-md transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 rounded-md transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Track</span>
@@ -1310,7 +1374,9 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
                           title={song.title_gr}
                           aria-label={`Row ${idx + 1} Title GR`}
                           value={song.title_gr}
-                          onChange={(e) => updateSong(idx, { title_gr: e.target.value })}
+                          onChange={(e) =>
+                            updateSongGreekField(idx, 'title_gr', 'title_en', e.target.value)
+                          }
                           placeholder="ΤΙΤΛΟΣ..."
                           className={`w-full px-2 py-1 font-medium bg-transparent text-slate-900 dark:text-slate-100 border rounded focus:outline-none ${
                             rowHasError && !song.title_gr && !song.title_en
@@ -1334,6 +1400,27 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
                           placeholder="English title..."
                           className={CELL_INPUT}
                         />
+                      </td>
+                    )}
+
+                    {visibleCols.execution_type && (
+                      <td className="p-1 border-r border-slate-200 dark:border-slate-800">
+                        <select
+                          data-song-row={visibleRowIdx}
+                          data-song-col="execution_type"
+                          onKeyDown={(e) => handleSongCellKeyDown(e, visibleRowIdx, 'execution_type')}
+                          aria-label={`Row ${idx + 1} Execution`}
+                          value={song.execution_type || ''}
+                          onChange={(e) => updateSong(idx, { execution_type: e.target.value })}
+                          className="w-full px-2 py-1 bg-transparent text-slate-900 dark:text-slate-100 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-blue-600 focus:bg-white dark:focus:bg-slate-950 rounded focus:outline-none cursor-pointer"
+                        >
+                          <option value="">—</option>
+                          {SONG_EXECUTION_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                     )}
 
@@ -1460,7 +1547,9 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
                           title={song.composer_gr}
                           aria-label={`Row ${idx + 1} Composer GR`}
                           value={song.composer_gr}
-                          onChange={(e) => updateSong(idx, { composer_gr: e.target.value })}
+                          onChange={(e) =>
+                            updateSongGreekField(idx, 'composer_gr', 'composer_en', e.target.value)
+                          }
                           className={CELL_INPUT}
                         />
                       </td>
@@ -1476,7 +1565,9 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
                           title={song.songwriter_gr}
                           aria-label={`Row ${idx + 1} Songwriter GR`}
                           value={song.songwriter_gr}
-                          onChange={(e) => updateSong(idx, { songwriter_gr: e.target.value })}
+                          onChange={(e) =>
+                            updateSongGreekField(idx, 'songwriter_gr', 'songwriter_en', e.target.value)
+                          }
                           className={CELL_INPUT}
                         />
                       </td>
@@ -1602,7 +1693,9 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
                           onKeyDown={(e) => handleSongCellKeyDown(e, visibleRowIdx, 'singer_gr')}
                           aria-label={`Row ${idx + 1} Singer GR`}
                           value={song.singer_gr}
-                          onChange={(e) => updateSong(idx, { singer_gr: e.target.value })}
+                          onChange={(e) =>
+                            updateSongGreekField(idx, 'singer_gr', 'singer_en', e.target.value)
+                          }
                           className={CELL_INPUT}
                         />
                       </td>

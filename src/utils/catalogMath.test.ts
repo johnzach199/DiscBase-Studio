@@ -19,11 +19,14 @@ import {
   formatSecondsAsTime,
   getAlbumActivityInfo,
   matchesAlbumSearch,
+  normalizeExecutionType,
   parseDbTimestamp,
   parseDelimitedText,
   parseSpreadsheetRows,
   parseWorkbookSheetsToAlbums,
   safeHttpUrl,
+  SONG_EXECUTION_OPTIONS,
+  toElot743Greeklish,
   validateAlbum,
 } from './catalogMath';
 import { buildNumbersBuffer, inspectNumbersInternals } from '../../server/numbersCodec';
@@ -633,6 +636,170 @@ test('parseDbTimestamp, formatCatalogDateTime, and getAlbumActivityInfo handle S
   assert.ok(updatedLater);
   assert.equal(updatedLater.kind, 'Updated');
   assert.notEqual(updatedLater.importedFormatted, updatedLater.updatedFormatted);
+});
+
+test('toElot743Greeklish follows official ELOT 743 / passport.gov.gr rules', () => {
+  assert.equal(toElot743Greeklish('Γιώργος Καψάλης'), 'Giorgos Kapsalis');
+  assert.equal(toElot743Greeklish('ΑΥΓΟΥΣΤΟΣ'), 'AVGOUSTOS');
+  assert.equal(toElot743Greeklish('αυγό'), 'avgo');
+  assert.equal(toElot743Greeklish('αυτός'), 'aftos');
+  assert.equal(toElot743Greeklish('Ευαγγελία'), 'Evangelia');
+  assert.equal(toElot743Greeklish('Ελευθερία'), 'Eleftheria');
+  assert.equal(toElot743Greeklish('ηυξημένος'), 'ifximenos');
+  assert.equal(toElot743Greeklish('άυλος'), 'aylos');
+  assert.equal(toElot743Greeklish('αϋπνία'), 'aypnia');
+  assert.equal(toElot743Greeklish('μπάλα'), 'bala');
+  assert.equal(toElot743Greeklish('Μπάμπης'), 'Bampis');
+  assert.equal(toElot743Greeklish('ΜΠΑΜΠΗΣ'), 'BAMPIS');
+  assert.equal(toElot743Greeklish('καμπ'), 'kab');
+  assert.equal(toElot743Greeklish('Καμπάνα'), 'Kampana');
+  assert.equal(toElot743Greeklish('Ντίνος Γκίκας'), 'Ntinos Gkikas');
+  assert.equal(toElot743Greeklish('Άγγελος Αγχίαλος Σφίγξ'), 'Angelos Anchialos Sfinx');
+  assert.equal(toElot743Greeklish('Θεσσαλονίκη Χριστίνα Ψαράς Τζένη'), 'Thessaloniki Christina Psaras Tzeni');
+  assert.equal(toElot743Greeklish('Αθήνα'.normalize('NFD')), 'Athina');
+  assert.equal(toElot743Greeklish('Ο ΛΙΟΥΛΙΟΣ'), 'O LIOULIOS');
+});
+
+test('normalizeExecutionType and execution_type round-trip through XLSX/Numbers exports', () => {
+  assert.deepEqual(SONG_EXECUTION_OPTIONS, ["Α' εκτέλεση", "Β' εκτέλεση", 'Remaster']);
+  assert.equal(normalizeExecutionType("A' εκτελεση"), "Α' εκτέλεση");
+  assert.equal(normalizeExecutionType("Β' εκτέλεση"), "Β' εκτέλεση");
+  assert.equal(normalizeExecutionType('remaster'), 'Remaster');
+  assert.equal(normalizeExecutionType(''), '');
+
+  const album = createSampleTemplateAlbum();
+  album.songs[0].execution_type = "Α' εκτέλεση";
+  album.songs[1].execution_type = 'Remaster';
+
+  const matrix = buildWorkbookMatrix(album);
+  const flatCells = matrix.flat().map((c) => String(c ?? ''));
+  assert.equal(
+    flatCells.some((cell) => /ΗΜ\.?\s*ΕΠΙΣΤΡΟΦΗΣ/i.test(cell)),
+    false,
+    'Exported matrix must not contain ΗΜ.ΕΠΙΣΤΡΟΦΗΣ'
+  );
+
+  const numbersBuf = buildNumbersBuffer(matrix, 'ExecutionTest');
+  const xlsxMod =
+    (XLSX as unknown as { default?: typeof XLSX }).default?.read
+      ? (XLSX as unknown as { default: typeof XLSX }).default
+      : XLSX;
+  const wb = xlsxMod.read(numbersBuf, { type: 'buffer' });
+  const rawSheets = wb.SheetNames.map((name) => ({
+    name,
+    rows: xlsxMod.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, defval: '' }),
+  }));
+  const parsed = parseWorkbookSheetsToAlbums(rawSheets)[0].album;
+  assert.equal(parsed.songs[0].execution_type, "Α' εκτέλεση");
+  assert.equal(parsed.songs[1].execution_type, 'Remaster');
+});
+
+test('buildWorkbookMatrix omits hiddenCols and aligns summary footer cells in XLSX and Numbers exports', () => {
+  const album = createSampleTemplateAlbum();
+  album.songs[0].execution_type = "Β' εκτέλεση";
+  album.songs[0].aepi_percent = 12.5;
+  album.songs[0].final_aepi_percent = 12.5;
+  album.songs[0].notes = 'Internal note should stay hidden';
+
+  const hiddenCols = ['execution_type', 'aepi_percent', 'final_aepi_percent', 'notes'];
+  const matrix = buildWorkbookMatrix(album, { hiddenCols });
+  const headerRow = matrix.find((r) => r.includes('ΤΙΤΛΟΣ ΤΡΑΓΟΥΔΙΟΥ')) || [];
+
+  assert.equal(headerRow.includes('ΕΚΤΕΛΕΣΗ'), false);
+  assert.equal(headerRow.includes('ΠΟΣΟΣΤΟ ΑΕΠΙ %'), false);
+  assert.equal(headerRow.includes('ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ'), false);
+  assert.equal(headerRow.includes('ΠΑΡΑΤΗΡΗΣΕΙΣ'), false);
+  assert.equal(headerRow.includes('ΤΙΤΛΟΣ ΤΡΑΓΟΥΔΙΟΥ'), true);
+  assert.equal(headerRow.includes('ΣΤΙΧΟΙ (Lyrics)'), true);
+
+  const flatText = matrix.flat().map((c) => String(c ?? ''));
+  assert.equal(flatText.includes("Β' εκτέλεση"), false);
+  assert.equal(flatText.includes('Internal note should stay hidden'), false);
+  assert.equal(flatText.includes('ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ ΑΝΑ CD'), false);
+
+  const totalSecColIdx = headerRow.indexOf('ΤΕΛΙΚΗ ΔΙΑΡΚΕΙΑ (sec)');
+  const totalSecRow = matrix.find((r) => r[0] === 'ΣΥΝΟΛΙΚΗ ΔΙΑΡΚΕΙΑ ΤΡΑΓΟΥΔΙΩΝ') || [];
+  assert.equal(totalSecRow[totalSecColIdx], album.total_seconds);
+
+  const fullColIdx = headerRow.indexOf('ΟΛΟΚΛΗΡΟ');
+  const potColIdx = headerRow.indexOf('ΠΟΤ - ΠΟΥΡΙ');
+  const countRow = matrix.find((r) => r[0] === 'ΣΥΝΟΛΟ ΟΛΟΚΛΗΡΩΝ & ΠΟΤ-ΠΟΥΡΙ') || [];
+  assert.equal(countRow[fullColIdx], 2);
+  assert.equal(countRow[potColIdx], 0);
+
+  const numbersBuf = buildNumbersBuffer(matrix, 'HiddenTest');
+  const xlsxMod =
+    (XLSX as unknown as { default?: typeof XLSX }).default?.read
+      ? (XLSX as unknown as { default: typeof XLSX }).default
+      : XLSX;
+  const wb = xlsxMod.read(numbersBuf, { type: 'buffer' });
+  const exportedRows = xlsxMod.utils.sheet_to_json<unknown[]>(wb.Sheets['HiddenTest'], { header: 1 });
+  const exportedFlat = exportedRows.flat().map((c) => String(c ?? ''));
+  assert.equal(exportedFlat.includes('ΠΟΣΟΣΤΟ ΑΕΠΙ %'), false);
+  assert.equal(exportedFlat.includes('Internal note should stay hidden'), false);
+});
+
+test('parseSpreadsheetRows auto-populates empty English track fields using ELOT 743', () => {
+  const rows = [
+    ['ΑΡ. ΚΑΤΑΛΟΓΟΥ : GM 743', 'ΓΕΝΙΚΟΣ ΤΙΤΛΟΣ : ΕΛΟΤ ΔΟΚΙΜΗ'],
+    ['A/A', 'ΤΙΤΛΟΣ ΤΡΑΓΟΥΔΙΟΥ', 'ΣΥΝΘΕΤΗΣ', 'ΣΤΙΧΟΥΡΓΟΣ', 'ΤΡΑΓΟΥΔΙΣΤΗΣ', 'min', 'sec'],
+    ['1', 'Μπάμπης και Ευαγγελία', 'Γιώργος', 'Ντίνος', 'Θεσσαλονίκη', '3', '10'],
+  ];
+  const parsed = parseSpreadsheetRows(rows);
+  assert.equal(parsed.songs[0].title_en, 'Bampis kai Evangelia');
+  assert.equal(parsed.songs[0].composer_en, 'Giorgos');
+  assert.equal(parsed.songs[0].songwriter_en, 'Ntinos');
+  assert.equal(parsed.songs[0].singer_en, 'Thessaloniki');
+});
+
+test('electron/afterPack.cjs collectSigningTargets orders nested targets inside-out', async () => {
+  const { collectSigningTargets } = await import('../../electron/afterPack.cjs');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'discbase-mac-sign-'));
+  try {
+    const appDir = path.join(tmpDir, 'DiscBase Studio.app');
+    const contentsDir = path.join(appDir, 'Contents');
+    const macOsDir = path.join(contentsDir, 'MacOS');
+    const fwBinDir = path.join(
+      contentsDir,
+      'Frameworks',
+      'Electron Framework.framework',
+      'Versions',
+      'A',
+      'Libraries'
+    );
+    const helperDir = path.join(
+      contentsDir,
+      'Frameworks',
+      'DiscBase Studio Helper.app',
+      'Contents',
+      'MacOS'
+    );
+    const nativeAddonDir = path.join(contentsDir, 'Resources', 'app.asar.unpacked', 'node_modules', 'addon');
+
+    fs.mkdirSync(macOsDir, { recursive: true });
+    fs.mkdirSync(fwBinDir, { recursive: true });
+    fs.mkdirSync(helperDir, { recursive: true });
+    fs.mkdirSync(nativeAddonDir, { recursive: true });
+
+    const machOHeader = Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0, 0, 0, 0]);
+    fs.writeFileSync(path.join(macOsDir, 'DiscBase Studio'), machOHeader);
+    fs.writeFileSync(path.join(fwBinDir, 'libffmpeg.dylib'), machOHeader);
+    fs.writeFileSync(path.join(nativeAddonDir, 'binding.node'), machOHeader);
+    fs.writeFileSync(path.join(helperDir, 'DiscBase Studio Helper'), machOHeader);
+
+    const targets = collectSigningTargets(appDir);
+    assert.ok(targets.innerBinaries.some((p: string) => p.endsWith('libffmpeg.dylib')));
+    assert.ok(targets.innerBinaries.some((p: string) => p.endsWith('binding.node')));
+    assert.ok(targets.innerBinaries.some((p: string) => p.endsWith('DiscBase Studio Helper')));
+    assert.equal(
+      targets.innerBinaries.some((p: string) => p === path.join(macOsDir, 'DiscBase Studio')),
+      false
+    );
+    assert.ok(targets.frameworks.some((p: string) => p.endsWith('Electron Framework.framework')));
+    assert.ok(targets.nestedApps.some((p: string) => p.endsWith('DiscBase Studio Helper.app')));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 

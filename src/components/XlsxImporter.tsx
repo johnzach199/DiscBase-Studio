@@ -909,6 +909,7 @@ export const XlsxImporter: React.FC<XlsxImporterProps> = ({
                         <th className="py-2 px-3">A/A</th>
                         <th className="py-2 px-3">Title GR</th>
                         <th className="py-2 px-3">Title EN</th>
+                        <th className="py-2 px-3">Execution</th>
                         <th className="py-2 px-3 text-center">Full</th>
                         <th className="py-2 px-3 text-center">Pot</th>
                         <th className="py-2 px-3 text-right">Duration</th>
@@ -934,6 +935,7 @@ export const XlsxImporter: React.FC<XlsxImporterProps> = ({
                             <td className="py-1.5 px-3 font-mono-tabular text-slate-700 dark:text-slate-300">{s.track_no || '—'}</td>
                             <td className="py-1.5 px-3 font-medium text-slate-900 dark:text-slate-100">{s.title_gr}</td>
                             <td className="py-1.5 px-3 text-slate-600 dark:text-slate-400">{s.title_en}</td>
+                            <td className="py-1.5 px-3 text-slate-600 dark:text-slate-400">{s.execution_type || '—'}</td>
                             <td className="py-1.5 px-3 text-center font-mono-tabular text-slate-700 dark:text-slate-300">
                               {s.full_track ? '1' : ''}
                             </td>

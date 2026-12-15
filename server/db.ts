@@ -11,6 +11,7 @@ import {
   deduplicateAlbumBatch,
   findDuplicateAlbum as findDuplicateInList,
   matchesAlbumSearch,
+  normalizeExecutionType,
 } from '../src/utils/catalogMath';
 import { getInitialSeedAlbums } from './seedData';
 
@@ -237,6 +238,7 @@ export class CatalogDatabase {
         track_no TEXT NOT NULL DEFAULT '',
         title_gr TEXT NOT NULL DEFAULT '',
         title_en TEXT NOT NULL DEFAULT '',
+        execution_type TEXT NOT NULL DEFAULT '',
         duration_min INTEGER NULL,
         duration_sec INTEGER NULL,
         total_seconds INTEGER NOT NULL DEFAULT 0,
@@ -291,6 +293,9 @@ export class CatalogDatabase {
     }
     if (!songCols.has('lyrics')) {
       db.exec("ALTER TABLE songs ADD COLUMN lyrics TEXT DEFAULT '';");
+    }
+    if (!songCols.has('execution_type')) {
+      db.exec("ALTER TABLE songs ADD COLUMN execution_type TEXT NOT NULL DEFAULT '';");
     }
 
     const musicianCols = getCols('album_musicians');
@@ -501,7 +506,7 @@ export class CatalogDatabase {
           clean.album_time,
           clean.total_seconds,
           clean.release_date,
-          clean.return_date,
+          clean.return_date ?? '',
           clean.album_music_category,
           clean.producer,
           clean.production_company,
@@ -526,17 +531,18 @@ export class CatalogDatabase {
       for (const s of clean.songs) {
         this.sqliteRun(
           `INSERT INTO songs (
-            album_id, disc_number, track_no, title_gr, title_en, duration_min, duration_sec,
+            album_id, disc_number, track_no, title_gr, title_en, execution_type, duration_min, duration_sec,
             total_seconds, full_track, pot_pouri, isrc_code, iswc_code, autodia_code,
             composer_gr, composer_en, songwriter_gr, songwriter_en, digital_web_link,
             singer_gr, singer_en, aepi_percent, final_aepi_percent, notes, lyrics, sort_order
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             albumId,
             s.disc_number || 1,
             s.track_no,
             s.title_gr,
             s.title_en,
+            s.execution_type || '',
             s.duration_min,
             s.duration_sec,
             s.total_seconds,
@@ -779,6 +785,7 @@ export class CatalogDatabase {
         track_no VARCHAR(64) NOT NULL DEFAULT '',
         title_gr VARCHAR(512) NOT NULL DEFAULT '',
         title_en VARCHAR(512) NOT NULL DEFAULT '',
+        execution_type VARCHAR(64) NOT NULL DEFAULT '',
         duration_min SMALLINT UNSIGNED NULL,
         duration_sec SMALLINT UNSIGNED NULL,
         total_seconds INT UNSIGNED NOT NULL DEFAULT 0,
@@ -923,6 +930,11 @@ export class CatalogDatabase {
       if (!colLen.has('songs.disc_number')) {
         await pool
           .query('ALTER TABLE songs ADD COLUMN disc_number SMALLINT UNSIGNED NOT NULL DEFAULT 1 AFTER album_id')
+          .catch(() => {});
+      }
+      if (!colLen.has('songs.execution_type')) {
+        await pool
+          .query("ALTER TABLE songs ADD COLUMN execution_type VARCHAR(64) NOT NULL DEFAULT '' AFTER title_en")
           .catch(() => {});
       }
       if (!colLen.has('songs.lyrics')) {
@@ -1205,6 +1217,7 @@ export class CatalogDatabase {
         track_no: clampField(s.track_no, 64),
         title_gr: clampField(s.title_gr, 255),
         title_en: clampField(s.title_en, 255),
+        execution_type: clampField(normalizeExecutionType(s.execution_type), 64),
         duration_min: s.duration_min ?? null,
         duration_sec: s.duration_sec ?? null,
         total_seconds,
@@ -1323,6 +1336,7 @@ export class CatalogDatabase {
         track_no: String(s.track_no || ''),
         title_gr: String(s.title_gr || ''),
         title_en: String(s.title_en || ''),
+        execution_type: String(s.execution_type || ''),
         duration_min: s.duration_min !== null && s.duration_min !== undefined ? Number(s.duration_min) : null,
         duration_sec: s.duration_sec !== null && s.duration_sec !== undefined ? Number(s.duration_sec) : null,
         total_seconds: Number(s.total_seconds || 0),
@@ -1396,7 +1410,7 @@ export class CatalogDatabase {
       if (!q) return mapped;
 
       const [songRows] = await this.mysqlPool.query<RowDataPacket[]>(
-        `SELECT album_id, track_no, title_gr, title_en, isrc_code, iswc_code, autodia_code,
+        `SELECT album_id, track_no, title_gr, title_en, execution_type, isrc_code, iswc_code, autodia_code,
                 composer_gr, composer_en, songwriter_gr, songwriter_en, singer_gr, singer_en, notes, lyrics
          FROM songs`
       );
@@ -1413,6 +1427,7 @@ export class CatalogDatabase {
           track_no: String(s.track_no || ''),
           title_gr: String(s.title_gr || ''),
           title_en: String(s.title_en || ''),
+          execution_type: String(s.execution_type || ''),
           duration_min: null,
           duration_sec: null,
           total_seconds: 0,
@@ -1524,7 +1539,7 @@ export class CatalogDatabase {
       if (!q) return mapped;
 
       const songRows = this.sqliteAll<Record<string, unknown>>(
-        `SELECT album_id, track_no, title_gr, title_en, isrc_code, iswc_code, autodia_code,
+        `SELECT album_id, track_no, title_gr, title_en, execution_type, isrc_code, iswc_code, autodia_code,
                 composer_gr, composer_en, songwriter_gr, songwriter_en, singer_gr, singer_en, notes, lyrics
          FROM songs`
       );
@@ -1541,6 +1556,7 @@ export class CatalogDatabase {
           track_no: String(s.track_no || ''),
           title_gr: String(s.title_gr || ''),
           title_en: String(s.title_en || ''),
+          execution_type: String(s.execution_type || ''),
           duration_min: null,
           duration_sec: null,
           total_seconds: 0,
@@ -1698,6 +1714,7 @@ export class CatalogDatabase {
           track_no: String(s.track_no || ''),
           title_gr: String(s.title_gr || ''),
           title_en: String(s.title_en || ''),
+          execution_type: String(s.execution_type || ''),
           duration_min: s.duration_min !== null ? Number(s.duration_min) : null,
           duration_sec: s.duration_sec !== null ? Number(s.duration_sec) : null,
           total_seconds: Number(s.total_seconds || 0),
@@ -1738,6 +1755,7 @@ export class CatalogDatabase {
       songs: (localFound.songs || []).map((s) => ({
         ...s,
         disc_number: Math.max(1, Number(s.disc_number || 1)),
+        execution_type: String(s.execution_type || ''),
         lyrics: String(s.lyrics || ''),
       })),
     };
@@ -1791,17 +1809,18 @@ export class CatalogDatabase {
         for (const s of clean.songs) {
           await conn.query(
             `INSERT INTO songs (
-              album_id, disc_number, track_no, title_gr, title_en, duration_min, duration_sec,
+              album_id, disc_number, track_no, title_gr, title_en, execution_type, duration_min, duration_sec,
               total_seconds, full_track, pot_pouri, isrc_code, iswc_code, autodia_code,
               composer_gr, composer_en, songwriter_gr, songwriter_en, digital_web_link,
               singer_gr, singer_en, aepi_percent, final_aepi_percent, notes, lyrics, sort_order
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               albumId,
               s.disc_number || 1,
               s.track_no,
               s.title_gr,
               s.title_en,
+              s.execution_type || '',
               s.duration_min,
               s.duration_sec,
               s.total_seconds,
@@ -1914,17 +1933,18 @@ export class CatalogDatabase {
         for (const s of clean.songs) {
           await conn.query(
             `INSERT INTO songs (
-              album_id, disc_number, track_no, title_gr, title_en, duration_min, duration_sec,
+              album_id, disc_number, track_no, title_gr, title_en, execution_type, duration_min, duration_sec,
               total_seconds, full_track, pot_pouri, isrc_code, iswc_code, autodia_code,
               composer_gr, composer_en, songwriter_gr, songwriter_en, digital_web_link,
               singer_gr, singer_en, aepi_percent, final_aepi_percent, notes, lyrics, sort_order
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               id,
               s.disc_number || 1,
               s.track_no,
               s.title_gr,
               s.title_en,
+              s.execution_type || '',
               s.duration_min,
               s.duration_sec,
               s.total_seconds,
@@ -1986,7 +2006,7 @@ export class CatalogDatabase {
             clean.album_time,
             clean.total_seconds,
             clean.release_date,
-            clean.return_date,
+            clean.return_date ?? '',
             clean.album_music_category,
             clean.producer,
             clean.production_company,
@@ -2011,17 +2031,18 @@ export class CatalogDatabase {
         for (const s of clean.songs) {
           this.sqliteRun(
             `INSERT INTO songs (
-              album_id, disc_number, track_no, title_gr, title_en, duration_min, duration_sec,
+              album_id, disc_number, track_no, title_gr, title_en, execution_type, duration_min, duration_sec,
               total_seconds, full_track, pot_pouri, isrc_code, iswc_code, autodia_code,
               composer_gr, composer_en, songwriter_gr, songwriter_en, digital_web_link,
               singer_gr, singer_en, aepi_percent, final_aepi_percent, notes, lyrics, sort_order
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               id,
               s.disc_number || 1,
               s.track_no,
               s.title_gr,
               s.title_en,
+              s.execution_type || '',
               s.duration_min,
               s.duration_sec,
               s.total_seconds,

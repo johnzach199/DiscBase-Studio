@@ -30,6 +30,7 @@ test('CatalogDatabase initializes SQLite 3 file, supports CRUD & search, and per
     draft.album_artist = 'ΔΟΚΙΜΗ';
     draft.songs[0].title_gr = 'ΠΡΩΤΟ ΤΡΑΓΟΥΔΙ ΚΑΨΑΛΗΣ';
     draft.songs[0].title_en = 'First Song';
+    draft.songs[0].execution_type = "Α' εκτέλεση";
     draft.songs[0].singer_gr = 'ΚΑΨΑΛΗΣ';
     draft.songs[0].duration_min = 4;
     draft.songs[0].duration_sec = 15;
@@ -67,18 +68,26 @@ test('CatalogDatabase initializes SQLite 3 file, supports CRUD & search, and per
     // Update album after a brief pause and verify updated_at advances while created_at stays fixed
     await new Promise((resolve) => setTimeout(resolve, 15));
     created.album_title = 'ΕΝΗΜΕΡΩΜΕΝΟΣ ΔΙΣΚΟΣ';
+    created.songs[0].execution_type = 'Remaster';
     created.musicians[0].tracks = '1,2';
     const updated = await db1.updateAlbum(created.id!, created);
     assert.equal(updated?.album_title, 'ΕΝΗΜΕΡΩΜΕΝΟΣ ΔΙΣΚΟΣ');
+    assert.equal(updated?.songs[0].execution_type, 'Remaster');
     assert.equal(updated?.musicians[0].tracks, '1,2');
     assert.equal(updated?.created_at, created.created_at);
     assert.ok(updated?.updated_at && updated.updated_at > created.updated_at!);
+
+    // Search by execution_type
+    const remasterHits = await db1.listAlbums('Remaster');
+    assert.equal(remasterHits.length, 1);
+    assert.equal(remasterHits[0].catalog_number, 'GM 9999');
 
     // Re-open database from disk to verify persistence
     const db2 = new CatalogDatabase(tmpDir);
     await db2.initialize();
     const loaded = await db2.getAlbum(created.id!);
     assert.equal(loaded?.album_title, 'ΕΝΗΜΕΡΩΜΕΝΟΣ ΔΙΣΚΟΣ');
+    assert.equal(loaded?.songs[0].execution_type, 'Remaster');
     assert.equal(loaded?.created_at, created.created_at);
     assert.equal(loaded?.updated_at, updated?.updated_at);
     assert.equal(loaded?.songs[0].isrc_code, 'GRGM12699901');

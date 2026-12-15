@@ -67,9 +67,64 @@ ipcMain.handle('pick-sqlite-file', async (_event, opts = {}) => {
   return res.canceled ? null : res.filePaths?.[0] || null;
 });
 
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+}
+
+function configureApplicationMenu() {
+  if (process.platform === 'darwin') {
+    const template = [
+      {
+        label: app.name,
+        submenu: [
+          { role: 'about' },
+          { type: 'separator' },
+          { role: 'services' },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { role: 'unhide' },
+          { type: 'separator' },
+          { role: 'quit' },
+        ],
+      },
+      {
+        label: 'Edit',
+        submenu: [
+          { role: 'undo' },
+          { role: 'redo' },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { role: 'selectAll' },
+        ],
+      },
+      {
+        label: 'Window',
+        submenu: [
+          { role: 'minimize' },
+          { role: 'zoom' },
+          { role: 'close' },
+        ],
+      },
+    ];
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  } else {
+    Menu.setApplicationMenu(null);
+  }
+}
+
 async function createWindow() {
-  // Remove the native File / Edit / View / Window / Help menu bar completely
-  Menu.setApplicationMenu(null);
+  configureApplicationMenu();
 
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -87,10 +142,16 @@ async function createWindow() {
     },
   });
 
-  mainWindow.setMenuBarVisibility(false);
-  if (typeof mainWindow.removeMenu === 'function') {
-    mainWindow.removeMenu();
+  if (process.platform !== 'darwin') {
+    mainWindow.setMenuBarVisibility(false);
+    if (typeof mainWindow.removeMenu === 'function') {
+      mainWindow.removeMenu();
+    }
   }
+
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    console.error('[DiscBase] Renderer process exited unexpectedly:', details);
+  });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     try {
@@ -118,7 +179,11 @@ async function createWindow() {
   }
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  if (gotTheLock) {
+    createWindow();
+  }
+});
 
 app.on('window-all-closed', () => {
   if (serverInstance) {
@@ -130,7 +195,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('activate', () => {
-  if (mainWindow === null) {
+  if (mainWindow === null && gotTheLock) {
     createWindow();
   }
 });

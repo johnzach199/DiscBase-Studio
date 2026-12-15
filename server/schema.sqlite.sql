@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS songs (
   track_no TEXT NOT NULL DEFAULT '',
   title_gr TEXT NOT NULL DEFAULT '',
   title_en TEXT NOT NULL DEFAULT '',
+  execution_type TEXT NOT NULL DEFAULT '',
   duration_min INTEGER NULL,
   duration_sec INTEGER NULL,
   total_seconds INTEGER NOT NULL DEFAULT 0,

@@ -82,12 +82,181 @@ export function computeAlbumStats(songs: Song[]): AlbumStats {
   };
 }
 
+export const SONG_EXECUTION_OPTIONS = ["Α' εκτέλεση", "Β' εκτέλεση", 'Remaster'] as const;
+
+export function normalizeExecutionType(value: unknown): string {
+  const raw = String(value ?? '').replace(/\u00a0/g, ' ').trim();
+  if (!raw) return '';
+  const compact = raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’'`]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (
+    compact === "α' εκτελεση" ||
+    compact === "a' εκτελεση" ||
+    compact === 'α εκτελεση' ||
+    compact === 'a εκτελεση' ||
+    compact === '1η εκτελεση' ||
+    compact === 'first'
+  ) {
+    return "Α' εκτέλεση";
+  }
+  if (
+    compact === "β' εκτελεση" ||
+    compact === "b' εκτελεση" ||
+    compact === 'β εκτελεση' ||
+    compact === 'b εκτελεση' ||
+    compact === '2η εκτελεση' ||
+    compact === 'second'
+  ) {
+    return "Β' εκτέλεση";
+  }
+  if (compact === 'remaster' || compact === 'remastered') {
+    return 'Remaster';
+  }
+  return raw;
+}
+
+const POLYTONIC_MAP: Record<string, string> = {
+  ἀ: 'α', ἁ: 'α', ἂ: 'α', ἃ: 'α', ἄ: 'α', ἅ: 'α', ἆ: 'α', ἇ: 'α', ὰ: 'ά', ᾀ: 'α', ᾁ: 'α', ᾂ: 'α', ᾃ: 'α', ᾄ: 'α', ᾅ: 'α', ᾆ: 'α', ᾇ: 'α', ᾰ: 'α', ᾱ: 'α', ᾲ: 'ά', ᾳ: 'α', ᾴ: 'ά', ᾶ: 'ά', ᾷ: 'ά',
+  Ἀ: 'Α', Ἁ: 'Α', Ἂ: 'Α', Ἃ: 'Α', Ἄ: 'Α', Ἅ: 'Α', Ἆ: 'Α', Ἇ: 'Α', Ὰ: 'Ά', ᾈ: 'Α', ᾉ: 'Α', ᾊ: 'Α', ᾋ: 'Α', ᾌ: 'Α', ᾍ: 'Α', ᾎ: 'Α', ᾏ: 'Α', Ᾰ: 'Α', Ᾱ: 'Α', ᾼ: 'Α',
+  ἐ: 'ε', ἑ: 'ε', ἒ: 'ε', ἓ: 'ε', ἔ: 'ε', ἕ: 'ε', ὲ: 'έ',
+  Ἐ: 'Ε', Ἑ: 'Ε', Ἒ: 'Ε', Ἓ: 'Ε', Ἔ: 'Ε', Ἕ: 'Ε', Ὲ: 'Έ',
+  ἠ: 'η', ἡ: 'η', ἢ: 'η', ἣ: 'η', ἤ: 'η', ἥ: 'η', ἦ: 'η', ἧ: 'η', ὴ: 'ή', ᾐ: 'η', ᾑ: 'η', ᾒ: 'η', ᾓ: 'η', ᾔ: 'η', ᾕ: 'η', ᾖ: 'η', ᾗ: 'η', ῂ: 'ή', ῃ: 'η', ῄ: 'ή', ῆ: 'ή', ῇ: 'ή',
+  Ἠ: 'Η', Ἡ: 'Η', Ἢ: 'Η', Ἣ: 'Η', Ἤ: 'Η', Ἥ: 'Η', Ἦ: 'Η', Ἧ: 'Η', Ὴ: 'Ή', ᾘ: 'Η', ᾙ: 'Η', ᾚ: 'Η', ᾛ: 'Η', ᾜ: 'Η', ᾝ: 'Η', ᾞ: 'Η', ᾟ: 'Η', ῌ: 'Η',
+  ἰ: 'ι', ἱ: 'ι', ἲ: 'ι', ἳ: 'ι', ἴ: 'ι', ἵ: 'ι', ἶ: 'ι', ἷ: 'ι', ὶ: 'ί', ῐ: 'ι', ῑ: 'ι', ῒ: 'ΐ', ῖ: 'ί', ῗ: 'ΐ',
+  Ἰ: 'Ι', Ἱ: 'Ι', Ἲ: 'Ι', Ἳ: 'Ι', Ἴ: 'Ι', Ἵ: 'Ι', Ἶ: 'Ι', Ἷ: 'Ι', Ὶ: 'Ί', Ῐ: 'Ι', Ῑ: 'Ι',
+  ὀ: 'ο', ὁ: 'ο', ὂ: 'ο', ὃ: 'ο', ὄ: 'ο', ὅ: 'ο', ὸ: 'ό',
+  Ὀ: 'Ο', Ὁ: 'Ο', Ὂ: 'Ο', Ὃ: 'Ο', Ὄ: 'Ο', Ὅ: 'Ο', Ὸ: 'Ό',
+  ὐ: 'υ', ὑ: 'υ', ὒ: 'υ', ὓ: 'υ', ὔ: 'υ', ὕ: 'υ', ὖ: 'υ', ὗ: 'υ', ὺ: 'ύ', ῠ: 'υ', ῡ: 'υ', ῢ: 'ΰ', ῦ: 'ύ', ῧ: 'ΰ',
+  Ὑ: 'Υ', Ὓ: 'Υ', Ὕ: 'Υ', Ὗ: 'Υ', Ὺ: 'Ύ', Ῠ: 'Υ', Ῡ: 'Υ',
+  ὠ: 'ω', ὡ: 'ω', ὢ: 'ω', ὣ: 'ω', ὤ: 'ω', ὥ: 'ω', ὦ: 'ω', ὧ: 'ω', ὼ: 'ώ', ᾠ: 'ω', ᾡ: 'ω', ᾢ: 'ω', ᾣ: 'ω', ᾤ: 'ω', ᾥ: 'ω', ᾦ: 'ω', ᾧ: 'ω', ῲ: 'ώ', ῳ: 'ω', ῴ: 'ώ', ῶ: 'ώ', ῷ: 'ώ',
+  Ὠ: 'Ω', Ὡ: 'Ω', Ὢ: 'Ω', Ὣ: 'Ω', Ὤ: 'Ω', Ὥ: 'Ω', Ὦ: 'Ω', Ὧ: 'Ω', Ὼ: 'Ώ', ᾨ: 'Ω', ᾩ: 'Ω', ᾪ: 'Ω', ᾫ: 'Ω', ᾬ: 'Ω', ᾭ: 'Ω', ᾮ: 'Ω', ᾯ: 'Ω', ῼ: 'Ω',
+  ῤ: 'ρ', ῥ: 'ρ', Ῥ: 'Ρ',
+};
+
+/**
+ * Converts Greek text to Latin characters (Greeklish) strictly following the
+ * official ELOT 743 (ISO 843 Type 2 transcription / Hellenic Passport Office GrElotConverter) rules.
+ */
+export function toElot743Greeklish(input: string | null | undefined): string {
+  const raw = String(input ?? '');
+  if (!raw) return '';
+
+  // Normalize combining marks (NFC) and convert any polytonic characters to monotonic equivalents
+  const normalized = raw
+    .normalize('NFC')
+    .replace(/[\u1F00-\u1FFF]/g, (ch) => POLYTONIC_MAP[ch] ?? ch)
+    .replace(/\u03AC/g, 'ά')
+    .replace(/\u03AD/g, 'έ')
+    .replace(/\u03AE/g, 'ή')
+    .replace(/\u03AF/g, 'ί')
+    .replace(/\u03CC/g, 'ό')
+    .replace(/\u03CD/g, 'ύ')
+    .replace(/\u03CE/g, 'ώ');
+
+  const grCaps = new Set('ΑΆΒΓΔΕΈΖΗΉΘΙΊΪΚΛΜΝΞΟΌΠΡΣΤΥΎΫΦΧΨΩΏ '.split(''));
+
+  interface ElotRule {
+    greek: string;
+    greeklish?: string;
+    fivi?: boolean;
+    bi?: boolean;
+  }
+
+  const rules: ElotRule[] = [
+    { greek: 'αι', greeklish: 'ai' },
+    { greek: 'αί', greeklish: 'ai' },
+    { greek: 'οι', greeklish: 'oi' },
+    { greek: 'οί', greeklish: 'oi' },
+    { greek: 'ου', greeklish: 'ou' },
+    { greek: 'ού', greeklish: 'ou' },
+    { greek: 'ει', greeklish: 'ei' },
+    { greek: 'εί', greeklish: 'ei' },
+    { greek: 'αυ', fivi: true },
+    { greek: 'αύ', fivi: true },
+    { greek: 'ευ', fivi: true },
+    { greek: 'εύ', fivi: true },
+    { greek: 'ηυ', fivi: true },
+    { greek: 'ηύ', fivi: true },
+    { greek: 'ντ', greeklish: 'nt' },
+    { greek: 'μπ', bi: true },
+    { greek: 'τσ', greeklish: 'ts' },
+    { greek: 'τς', greeklish: 'ts' },
+    { greek: 'τζ', greeklish: 'tz' },
+    { greek: 'γγ', greeklish: 'ng' },
+    { greek: 'γχ', greeklish: 'nch' },
+    { greek: 'γξ', greeklish: 'nx' },
+    { greek: 'γκ', greeklish: 'gk' },
+    { greek: 'θ', greeklish: 'th' },
+    { greek: 'χ', greeklish: 'ch' },
+    { greek: 'ψ', greeklish: 'ps' },
+  ];
+
+  const grLetters = 'αάβγδεέζηήθιίϊΐκλμνξοόπρσςτυύϋΰφχψωώ';
+  const engLetters = 'aavgdeezii.iiiiklmnxooprsstyyyyf..oo';
+
+  const ruleMap = new Map<string, ElotRule>();
+  for (const r of rules) {
+    ruleMap.set(r.greek, r);
+  }
+  for (let i = 0; i < grLetters.length; i++) {
+    const ch = grLetters.charAt(i);
+    if (!ruleMap.has(ch)) {
+      const r: ElotRule = { greek: ch, greeklish: engLetters.charAt(i) };
+      rules.push(r);
+      ruleMap.set(ch, r);
+    }
+  }
+
+  const expr = new RegExp(rules.map((r) => r.greek).join('|'), 'gi');
+  const greekSet = new Set(grLetters.split(''));
+  const viSet = new Set('αάβγδεέζηήλιίϊΐμνοόρυύϋΰωώ'.split(''));
+
+  const fixCase = (converted: string, mirror: string): string => {
+    if (grCaps.has(mirror.charAt(0))) {
+      if (mirror.length <= 1 || grCaps.has(mirror.charAt(1))) {
+        return converted.toUpperCase();
+      }
+      return converted.charAt(0).toUpperCase() + converted.slice(1);
+    }
+    return converted;
+  };
+
+  return normalized.replace(expr, (match, offset: number) => {
+    const replacement = ruleMap.get(match.toLowerCase());
+    if (!replacement) return match;
+    if (replacement.bi) {
+      const prevChar = offset > 0 ? normalized.charAt(offset - 1).toLowerCase() : '';
+      const nextChar = normalized.charAt(offset + 2).toLowerCase();
+      const bi = greekSet.has(prevChar) && greekSet.has(nextChar) ? 'mp' : 'b';
+      return fixCase(bi, match);
+    }
+    if (replacement.fivi) {
+      const firstRule = ruleMap.get(match.charAt(0).toLowerCase());
+      const c1 = firstRule?.greeklish || 'a';
+      const nextChar = normalized.charAt(offset + 2).toLowerCase();
+      const c2 = viSet.has(nextChar) ? 'v' : 'f';
+      return fixCase(c1 + c2, match);
+    }
+    return fixCase(
+      replacement.greeklish || '',
+      match + normalized.charAt(offset + match.length)
+    );
+  });
+}
+
 export function createEmptySong(sortOrder = 0, discNumber = 1): Song {
   return {
     disc_number: discNumber,
     track_no: String(sortOrder + 1),
     title_gr: '',
     title_en: '',
+    execution_type: '',
     duration_min: null,
     duration_sec: null,
     total_seconds: 0,
@@ -124,7 +293,6 @@ export function createEmptyAlbum(): Album {
     album_time: '00:00',
     total_seconds: 0,
     release_date: '',
-    return_date: '',
     album_music_category: '',
     producer: '',
     production_company: '',
@@ -297,6 +465,7 @@ export function matchesAlbumSearch(album: Album, rawQuery: string): boolean {
       s.track_no,
       s.title_gr,
       s.title_en,
+      s.execution_type,
       s.isrc_code,
       s.iswc_code,
       s.autodia_code,
@@ -618,6 +787,9 @@ function buildColIdxMap(headerCells: string[]) {
     title_en: headerCells.findIndex(
       (h) => (h.includes('τιτλος τραγουδιου') && h.includes('eng')) || h === 'title en' || h === 'title_en'
     ),
+    execution_type: headerCells.findIndex(
+      (h) => h === 'εκτελεση' || h === 'execution' || h === 'execution type' || h === 'execution_type' || h === 'εκδοση' || h === 'version'
+    ),
     full_track: headerCells.findIndex((h) => h === 'ολοκληρο' || h === 'full track' || h === 'full_track'),
     pot_pouri: headerCells.findIndex((h) => h.includes('ποτ') || h.includes('pot pouri') || h === 'pot_pouri'),
     min: headerCells.findIndex((h) => h === 'min' || h === 'duration min'),
@@ -729,9 +901,6 @@ export function parseSpreadsheetRows(rows: unknown[][], defaultDiscNumber = 1): 
       const noteMatch = extracted.return_date.match(/\(Σημείωση\s*:?\s*([^)]+)\)/i);
       if (noteMatch) {
         album.notes = [album.notes, noteMatch[1].trim()].filter(Boolean).join(' | ');
-        album.return_date = extracted.return_date.replace(noteMatch[0], '').trim();
-      } else {
-        album.return_date = extracted.return_date;
       }
     }
     if (extracted.barcode) album.barcode = extracted.barcode;
@@ -809,12 +978,19 @@ export function parseSpreadsheetRows(rows: unknown[][], defaultDiscNumber = 1): 
       }
 
       const rawLyrics = colIdx.lyrics >= 0 ? cleanStr(row[colIdx.lyrics]) : '';
+      const composerGr = colIdx.composer_gr >= 0 ? cleanStr(row[colIdx.composer_gr]) : '';
+      const composerEn = colIdx.composer_en >= 0 ? cleanStr(row[colIdx.composer_en]) : '';
+      const songwriterGr = colIdx.songwriter_gr >= 0 ? cleanStr(row[colIdx.songwriter_gr]) : '';
+      const songwriterEn = colIdx.songwriter_en >= 0 ? cleanStr(row[colIdx.songwriter_en]) : '';
+      const singerGr = colIdx.singer_gr >= 0 ? cleanStr(row[colIdx.singer_gr]) : '';
+      const singerEn = colIdx.singer_en >= 0 ? cleanStr(row[colIdx.singer_en]) : '';
 
       const song: Song = {
         disc_number: effectiveDisc,
         track_no: colIdx.track_no >= 0 ? cleanStr(row[colIdx.track_no]) : String(album.songs.length + 1),
         title_gr: titleCell,
-        title_en: titleEnCell,
+        title_en: titleEnCell || (titleCell ? toElot743Greeklish(titleCell) : ''),
+        execution_type: colIdx.execution_type >= 0 ? normalizeExecutionType(row[colIdx.execution_type]) : '',
         duration_min: min,
         duration_sec: sec,
         total_seconds,
@@ -823,13 +999,13 @@ export function parseSpreadsheetRows(rows: unknown[][], defaultDiscNumber = 1): 
         isrc_code: colIdx.isrc_code >= 0 ? cleanStr(row[colIdx.isrc_code]) : '',
         iswc_code: colIdx.iswc_code >= 0 ? cleanStr(row[colIdx.iswc_code]) : '',
         autodia_code: colIdx.autodia_code >= 0 ? cleanStr(row[colIdx.autodia_code]) : '',
-        composer_gr: colIdx.composer_gr >= 0 ? cleanStr(row[colIdx.composer_gr]) : '',
-        composer_en: colIdx.composer_en >= 0 ? cleanStr(row[colIdx.composer_en]) : '',
-        songwriter_gr: colIdx.songwriter_gr >= 0 ? cleanStr(row[colIdx.songwriter_gr]) : '',
-        songwriter_en: colIdx.songwriter_en >= 0 ? cleanStr(row[colIdx.songwriter_en]) : '',
+        composer_gr: composerGr,
+        composer_en: composerEn || (composerGr ? toElot743Greeklish(composerGr) : ''),
+        songwriter_gr: songwriterGr,
+        songwriter_en: songwriterEn || (songwriterGr ? toElot743Greeklish(songwriterGr) : ''),
         digital_web_link: digitalLink,
-        singer_gr: colIdx.singer_gr >= 0 ? cleanStr(row[colIdx.singer_gr]) : '',
-        singer_en: colIdx.singer_en >= 0 ? cleanStr(row[colIdx.singer_en]) : '',
+        singer_gr: singerGr,
+        singer_en: singerEn || (singerGr ? toElot743Greeklish(singerGr) : ''),
         aepi_percent: colIdx.aepi_percent >= 0 ? parseOptionalFloat(row[colIdx.aepi_percent]) : null,
         final_aepi_percent: colIdx.final_aepi_percent >= 0 ? parseOptionalFloat(row[colIdx.final_aepi_percent]) : null,
         notes: colIdx.notes >= 0 ? cleanStr(row[colIdx.notes]) : '',
@@ -1078,8 +1254,48 @@ export function parseWorkbookSheetsToAlbums(
   }));
 }
 
-export function buildWorkbookMatrix(album: Album): (string | number | null)[][] {
+interface WorkbookColumnSpec {
+  key: string;
+  header: string;
+  getValue: (s: Song, album: Album, secs: number) => string | number | null;
+}
+
+const WORKBOOK_SONG_COLUMNS: WorkbookColumnSpec[] = [
+  { key: 'track_no', header: 'A/A', getValue: (s) => s.track_no || null },
+  { key: 'disc_number', header: 'CD', getValue: (s) => s.disc_number || 1 },
+  { key: 'title_gr', header: 'ΤΙΤΛΟΣ ΤΡΑΓΟΥΔΙΟΥ', getValue: (s) => s.title_gr },
+  { key: 'title_en', header: 'ΤΙΤΛΟΣ ΤΡΑΓΟΥΔΙΟΥ (eng)', getValue: (s) => s.title_en },
+  { key: 'execution_type', header: 'ΕΚΤΕΛΕΣΗ', getValue: (s) => s.execution_type || '' },
+  { key: 'full_track', header: 'ΟΛΟΚΛΗΡΟ', getValue: (s) => (s.full_track ? 1 : null) },
+  { key: 'pot_pouri', header: 'ΠΟΤ - ΠΟΥΡΙ', getValue: (s) => (s.pot_pouri ? 1 : null) },
+  { key: 'duration_min', header: 'min', getValue: (s) => s.duration_min },
+  { key: 'duration_sec', header: 'sec', getValue: (s) => s.duration_sec },
+  { key: 'total_seconds', header: 'ΤΕΛΙΚΗ ΔΙΑΡΚΕΙΑ (sec)', getValue: (_s, _a, secs) => secs },
+  { key: 'aepi_percent', header: 'ΠΟΣΟΣΤΟ ΑΕΠΙ %', getValue: (s) => s.aepi_percent },
+  { key: 'isrc_code', header: 'ΚΩΔ. ISRC', getValue: (s) => s.isrc_code },
+  { key: 'composer_gr', header: 'ΣΥΝΘΕΤΗΣ', getValue: (s) => s.composer_gr },
+  { key: 'songwriter_gr', header: 'ΣΤΙΧΟΥΡΓΟΣ', getValue: (s) => s.songwriter_gr },
+  { key: 'autodia_code', header: 'Autodia code', getValue: (s) => s.autodia_code },
+  { key: 'iswc_code', header: 'ISWC', getValue: (s) => s.iswc_code },
+  { key: 'composer_en', header: 'Δημιουργοί (eng)', getValue: (s) => s.composer_en },
+  { key: 'digital_web_link', header: 'Youtube link', getValue: (s, a) => s.digital_web_link || a.cd_digital_playlist_link },
+  { key: 'final_aepi_percent', header: 'ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ', getValue: (s) => s.final_aepi_percent },
+  { key: 'singer_gr', header: 'ΤΡΑΓΟΥΔΙΣΤΗΣ', getValue: (s) => s.singer_gr },
+  { key: 'singer_en', header: 'Singer EN', getValue: (s) => s.singer_en },
+  { key: 'songwriter_en', header: 'Songwriter EN', getValue: (s) => s.songwriter_en },
+  { key: 'notes', header: 'ΠΑΡΑΤΗΡΗΣΕΙΣ', getValue: (s) => s.notes },
+  { key: 'lyrics', header: 'ΣΤΙΧΟΙ (Lyrics)', getValue: (s) => s.lyrics || '' },
+];
+
+export function buildWorkbookMatrix(
+  album: Album,
+  options?: { hiddenCols?: string[] }
+): (string | number | null)[][] {
   const stats = computeAlbumStats(album.songs);
+  const hiddenSet = new Set((options?.hiddenCols || []).map((k) => k.trim()).filter(Boolean));
+  const activeCols = WORKBOOK_SONG_COLUMNS.filter((c) => !hiddenSet.has(c.key));
+  const effectiveCols = activeCols.length > 0 ? activeCols : WORKBOOK_SONG_COLUMNS;
+
   const rows: (string | number | null)[][] = [];
 
   rows.push([
@@ -1091,7 +1307,7 @@ export function buildWorkbookMatrix(album: Album): (string | number | null)[][] 
   rows.push([
     `ΤΡΑΓΟΥΔΙΣΤΗΣ: ${album.album_artist || ''}`,
     `ΗΜ.ΑΠΟΣΤΟΛΗΣ : ${album.release_date || ''}`,
-    album.return_date ? `ΗΜ.ΕΠΙΣΤΡΟΦΗΣ: ${album.return_date}` : '',
+    '',
     `Barcode : ${album.barcode || ''}`,
   ]);
   if (album.featured_artists) {
@@ -1104,100 +1320,47 @@ export function buildWorkbookMatrix(album: Album): (string | number | null)[][] 
     `ΓΕΝΙΚΟΣ ΤΙΤΛΟΣ : ${album.album_title || ''}`,
   ]);
 
-  rows.push([
-    'A/A',
-    'CD',
-    'ΤΙΤΛΟΣ ΤΡΑΓΟΥΔΙΟΥ',
-    'ΤΙΤΛΟΣ ΤΡΑΓΟΥΔΙΟΥ (eng)',
-    'ΟΛΟΚΛΗΡΟ',
-    'ΠΟΤ - ΠΟΥΡΙ',
-    'min',
-    'sec',
-    'ΤΕΛΙΚΗ ΔΙΑΡΚΕΙΑ (sec)',
-    'ΠΟΣΟΣΤΟ ΑΕΠΙ %',
-    'ΚΩΔ. ISRC',
-    'ΣΥΝΘΕΤΗΣ',
-    'ΣΤΙΧΟΥΡΓΟΣ',
-    'Autodia code',
-    'ISWC',
-    'Δημιουργοί (eng)',
-    'Youtube link',
-    'ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ',
-    'ΤΡΑΓΟΥΔΙΣΤΗΣ',
-    'Singer EN',
-    'Songwriter EN',
-    'ΠΑΡΑΤΗΡΗΣΕΙΣ',
-    'ΣΤΙΧΟΙ (Lyrics)',
-  ]);
+  rows.push(effectiveCols.map((c) => c.header));
 
   for (const s of album.songs) {
     const secs = computeSongSeconds(s.duration_min, s.duration_sec);
-    rows.push([
-      s.track_no || null,
-      s.disc_number || 1,
-      s.title_gr,
-      s.title_en,
-      s.full_track ? 1 : null,
-      s.pot_pouri ? 1 : null,
-      s.duration_min,
-      s.duration_sec,
-      secs,
-      s.aepi_percent,
-      s.isrc_code,
-      s.composer_gr,
-      s.songwriter_gr,
-      s.autodia_code,
-      s.iswc_code,
-      s.composer_en,
-      s.digital_web_link || album.cd_digital_playlist_link,
-      s.final_aepi_percent,
-      s.singer_gr,
-      s.singer_en,
-      s.songwriter_en,
-      s.notes,
-      s.lyrics || '',
-    ]);
+    rows.push(effectiveCols.map((c) => c.getValue(s, album, secs)));
   }
 
-  rows.push([
-    'ΣΥΝΟΛΙΚΗ ΔΙΑΡΚΕΙΑ ΤΡΑΓΟΥΔΙΩΝ',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    stats.totalSeconds,
-  ]);
-  rows.push([
-    'ΣΥΝΟΛΟ ΟΛΟΚΛΗΡΩΝ & ΠΟΤ-ΠΟΥΡΙ',
-    '',
-    '',
-    '',
-    stats.fullTrackCount,
-    stats.potPouriCount,
-  ]);
-  rows.push([
-    'ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ ΑΝΑ CD',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    stats.totalAepiPercent,
-  ]);
+  const totalSecIdx = effectiveCols.findIndex((c) => c.key === 'total_seconds');
+  if (totalSecIdx >= 0) {
+    const row: (string | number | null)[] = new Array(totalSecIdx + 1).fill('');
+    if (totalSecIdx === 0) {
+      row[0] = `ΣΥΝΟΛΙΚΗ ΔΙΑΡΚΕΙΑ ΤΡΑΓΟΥΔΙΩΝ: ${stats.totalSeconds}`;
+    } else {
+      row[0] = 'ΣΥΝΟΛΙΚΗ ΔΙΑΡΚΕΙΑ ΤΡΑΓΟΥΔΙΩΝ';
+      row[totalSecIdx] = stats.totalSeconds;
+    }
+    rows.push(row);
+  }
+
+  const fullIdx = effectiveCols.findIndex((c) => c.key === 'full_track');
+  const potIdx = effectiveCols.findIndex((c) => c.key === 'pot_pouri');
+  if (fullIdx >= 0 || potIdx >= 0) {
+    const maxIdx = Math.max(fullIdx, potIdx, 0);
+    const row: (string | number | null)[] = new Array(maxIdx + 1).fill('');
+    row[0] = 'ΣΥΝΟΛΟ ΟΛΟΚΛΗΡΩΝ & ΠΟΤ-ΠΟΥΡΙ';
+    if (fullIdx > 0) row[fullIdx] = stats.fullTrackCount;
+    if (potIdx > 0) row[potIdx] = stats.potPouriCount;
+    rows.push(row);
+  }
+
+  const finalAepiIdx = effectiveCols.findIndex((c) => c.key === 'final_aepi_percent');
+  if (finalAepiIdx >= 0) {
+    const row: (string | number | null)[] = new Array(finalAepiIdx + 1).fill('');
+    if (finalAepiIdx === 0) {
+      row[0] = `ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ ΑΝΑ CD: ${stats.totalAepiPercent}`;
+    } else {
+      row[0] = 'ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ ΑΝΑ CD';
+      row[finalAepiIdx] = stats.totalAepiPercent;
+    }
+    rows.push(row);
+  }
   rows.push([]);
   rows.push([
     'Έπαιξαν οι μουσικοί:',

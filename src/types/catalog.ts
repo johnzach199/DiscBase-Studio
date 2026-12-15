@@ -12,6 +12,7 @@ export interface Song {
   track_no: string;
   title_gr: string;
   title_en: string;
+  execution_type: string;
   duration_min: number | null;
   duration_sec: number | null;
   total_seconds: number;
@@ -47,7 +48,7 @@ export interface Album {
   album_time: string;
   total_seconds: number;
   release_date: string;
-  return_date: string;
+  return_date?: string;
   album_music_category: string;
   producer: string;
   production_company: string;

@@ -29,7 +29,7 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const [currentVersion, setCurrentVersion] = useState('2.8.0');
+  const [currentVersion, setCurrentVersion] = useState('2.9.0');
   const [versionInfo, setVersionInfo] = useState<VersionCheckResult | null>(null);
   const [checkingVersion, setCheckingVersion] = useState(false);
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
@@ -190,9 +190,17 @@ export default function App() {
     }
   };
 
-  const handleExportAlbum = (id: number, format: 'xlsx' | 'numbers' = 'xlsx') => {
+  const handleExportAlbum = (
+    id: number,
+    format: 'xlsx' | 'numbers' = 'xlsx',
+    hiddenCols?: string[]
+  ) => {
+    const params = new URLSearchParams({ format });
+    if (hiddenCols && hiddenCols.length > 0) {
+      params.set('hiddenCols', hiddenCols.join(','));
+    }
     const link = document.createElement('a');
-    link.href = `/api/albums/${id}/export?format=${format}`;
+    link.href = `/api/albums/${id}/export?${params.toString()}`;
     link.download = '';
     document.body.appendChild(link);
     link.click();

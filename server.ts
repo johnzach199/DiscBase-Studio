@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import * as XLSX from 'xlsx';
@@ -276,6 +277,7 @@ export async function startAppServer(options?: {
           'A/A',
           'Title GR',
           'Title EN',
+          'Execution',
           'Min',
           'Sec',
           'Total (s)',
@@ -336,6 +338,7 @@ export async function startAppServer(options?: {
             s.track_no,
             s.title_gr,
             s.title_en,
+            s.execution_type,
             s.duration_min,
             s.duration_sec,
             s.total_seconds,
@@ -619,12 +622,17 @@ export async function startAppServer(options?: {
     try {
       const id = Number(req.params.id);
       const format = String(req.query.format || 'xlsx').toLowerCase() === 'numbers' ? 'numbers' : 'xlsx';
+      const rawHiddenCols = typeof req.query.hiddenCols === 'string' ? req.query.hiddenCols : '';
+      const hiddenCols = rawHiddenCols
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean);
       const album = await db.getAlbum(id);
       if (!album) {
         res.status(404).json({ error: 'Album not found' });
         return;
       }
-      const matrix = buildWorkbookMatrix(album);
+      const matrix = buildWorkbookMatrix(album, { hiddenCols });
       const safeSheetName = (album.catalog_number || album.album_title || 'Album')
         .slice(0, 31)
         .replace(/[\\/?*[\]]/g, '_');
@@ -727,11 +735,17 @@ export async function startAppServer(options?: {
   });
 
   // Frontend middleware / static files
+  const httpServer = http.createServer(app);
   const isProd = options?.isProduction ?? process.env.NODE_ENV === 'production';
   if (!isProd) {
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: hmrDisabled ? false : { server: httpServer },
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -777,9 +791,9 @@ export async function startAppServer(options?: {
   }
 
   const requestedPort = options?.port ?? Number(process.env.PORT || 3000);
-  const server = await new Promise<ReturnType<typeof app.listen>>((resolve, reject) => {
-    const srv = app.listen(requestedPort, '127.0.0.1', () => resolve(srv));
-    srv.on('error', reject);
+  const server = await new Promise<http.Server>((resolve, reject) => {
+    httpServer.once('error', reject);
+    httpServer.listen(requestedPort, '127.0.0.1', () => resolve(httpServer));
   });
 
   const addr = server.address();
