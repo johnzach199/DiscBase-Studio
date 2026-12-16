@@ -1,6 +1,18 @@
 const { app, BrowserWindow, Menu, ipcMain, shell, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const {
+  APP_ID,
+  LINUX_DESKTOP_ID,
+  ensureLinuxAppImageIntegration,
+  resolveWindowIconPath,
+} = require('./desktopIntegration.cjs');
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_ID);
+} else if (process.platform === 'linux' && typeof app.setDesktopName === 'function') {
+  app.setDesktopName(LINUX_DESKTOP_ID);
+}
 
 let mainWindow = null;
 let serverInstance = null;
@@ -125,6 +137,7 @@ function configureApplicationMenu() {
 
 async function createWindow() {
   configureApplicationMenu();
+  const windowIcon = resolveWindowIconPath(process.platform, app.getAppPath());
 
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -132,6 +145,7 @@ async function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: 'DiscBase Studio',
+    ...(windowIcon ? { icon: windowIcon } : {}),
     frame: false,
     autoHideMenuBar: true,
     backgroundColor: '#0f172a',
@@ -181,6 +195,13 @@ async function createWindow() {
 
 app.whenReady().then(() => {
   if (gotTheLock) {
+    if (process.platform === 'linux') {
+      try {
+        ensureLinuxAppImageIntegration({ appRoot: app.getAppPath() });
+      } catch (err) {
+        console.warn('[DiscBase] AppImage desktop integration warning:', err);
+      }
+    }
     createWindow();
   }
 });

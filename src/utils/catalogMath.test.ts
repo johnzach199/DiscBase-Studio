@@ -813,4 +813,59 @@ test('electron/afterPack.cjs collectSigningTargets orders nested targets inside-
   }
 });
 
+test('electron/desktopIntegration.cjs resolves icons and registers Fedora/GNOME AppImage desktop entry & icons', async () => {
+  const {
+    APP_ID,
+    LINUX_DESKTOP_ID,
+    buildLinuxDesktopEntry,
+    ensureLinuxAppImageIntegration,
+    resolveWindowIconPath,
+  } = await import('../../electron/desktopIntegration.cjs');
+
+  assert.equal(APP_ID, 'com.discbase.studio');
+  assert.equal(LINUX_DESKTOP_ID, 'discbase-studio.desktop');
+
+  const winIcon = resolveWindowIconPath('win32', process.cwd());
+  const linuxIcon = resolveWindowIconPath('linux', process.cwd());
+  assert.ok(winIcon && winIcon.endsWith('icon.ico'));
+  assert.ok(linuxIcon && linuxIcon.endsWith('256x256.png'));
+
+  const desktopText = buildLinuxDesktopEntry({ execPath: '/home/user/Apps/DiscBase Studio.AppImage' });
+  assert.ok(desktopText.includes('Exec="/home/user/Apps/DiscBase Studio.AppImage" %U'));
+  assert.ok(desktopText.includes('Icon=discbase-studio'));
+  assert.ok(desktopText.includes('StartupWMClass=discbase-studio'));
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'discbase-linux-xdg-'));
+  try {
+    const fakeAppImage = path.join(tmpDir, 'DiscBase-Studio-2.9.0.AppImage');
+    const xdgDataHome = path.join(tmpDir, 'share');
+    fs.writeFileSync(fakeAppImage, '#!/bin/sh\n');
+
+    const res = ensureLinuxAppImageIntegration({
+      appImagePath: fakeAppImage,
+      appRoot: process.cwd(),
+      xdgDataHome,
+      skipCacheRefresh: true,
+    });
+
+    assert.equal(res.installed, true);
+    assert.equal(res.copiedIcons, 8);
+    assert.equal(res.updatedDesktopFile, true);
+    assert.ok(fs.existsSync(path.join(xdgDataHome, 'applications', 'discbase-studio.desktop')));
+    assert.ok(fs.existsSync(path.join(xdgDataHome, 'icons', 'hicolor', '256x256', 'apps', 'discbase-studio.png')));
+    assert.ok(fs.existsSync(path.join(xdgDataHome, 'icons', 'discbase-studio.png')));
+
+    // Second run with same AppImage path should be idempotent (updatedDesktopFile: false)
+    const res2 = ensureLinuxAppImageIntegration({
+      appImagePath: fakeAppImage,
+      appRoot: process.cwd(),
+      xdgDataHome,
+      skipCacheRefresh: true,
+    });
+    assert.equal(res2.updatedDesktopFile, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 

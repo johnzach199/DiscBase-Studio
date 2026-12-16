@@ -9,6 +9,7 @@ asarUnpack:
   - server/schema.sql
   - server/schema.sqlite.sql
   - server/sql-wasm.wasm
+  - build-resources/**/*
   - '**/*.node'
 directories:
   output: dist-electron
@@ -20,6 +21,9 @@ files:
   - server/schema.sql
   - server/schema.sqlite.sql
   - server/sql-wasm.wasm
+  - build-resources/icon.png
+  - build-resources/icon.ico
+  - build-resources/icons/**/*
   - package.json
 extraMetadata:
   main: electron/main.cjs
@@ -28,9 +32,15 @@ win:
   icon: build-resources/icon.ico
   signAndEditExecutable: true
   target:
-    - portable
-portable:
-  artifactName: ${productName}-${version}.${ext}
+    - nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: DiscBase Studio
+  artifactName: DiscBase-Studio-${version}-Setup.${ext}
 mac:
   icon: build-resources/icon.icns
   target:
@@ -54,9 +64,19 @@ linux:
   icon: build-resources/icons
   target:
     - AppImage
+    - rpm
   executableName: discbase-studio
   maintainer: DiscBase Studio <support@discbase.local>
   vendor: DiscBase Studio
   category: AudioVideo
+  desktop:
+    entry:
+      Name: DiscBase Studio
+      GenericName: Music Catalog Workstation
+      Comment: Album & Song Catalog Workstation for SQLite & MySQL
+      Icon: discbase-studio
+      StartupWMClass: discbase-studio
+      StartupNotify: 'true'
+      Categories: AudioVideo;Audio;Music;
   synopsis: Album & Song Catalog Workstation for SQLite & MySQL
   description: Spreadsheet-faithful catalog entry, XLSX batch import, and SQLite + MySQL Server workstation.
