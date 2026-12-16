@@ -17,8 +17,8 @@ jobs:
         include:
           - os: ubuntu-22.04
             platform: linux
-            artifact_name: linux-appimage
-            builder_args: --linux AppImage
+            artifact_name: linux-packages
+            builder_args: --linux AppImage rpm
           - os: macos-latest
             platform: mac
             artifact_name: macos-dmg
@@ -26,7 +26,7 @@ jobs:
           - os: windows-latest
             platform: windows
             artifact_name: windows-exe
-            builder_args: --win portable
+            builder_args: --win nsis
 
     runs-on: ${{ matrix.os }}
     outputs:
@@ -46,6 +46,12 @@ jobs:
 
       - name: Install Electron & Electron Builder (dev build tools)
         run: npm install --no-save --legacy-peer-deps electron@41 electron-builder@26
+
+      - name: Install RPM packaging dependency on Linux runner
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
 
       - name: Generate macOS ICNS icon from PNG
         if: matrix.platform == 'mac'
@@ -141,6 +147,7 @@ jobs:
                 "server/schema.sql",
                 "server/schema.sqlite.sql",
                 "server/sql-wasm.wasm",
+                "build-resources/**/*",
                 "**/*.node"
               ],
               directories: {
@@ -154,6 +161,9 @@ jobs:
                 "server/schema.sql",
                 "server/schema.sqlite.sql",
                 "server/sql-wasm.wasm",
+                "build-resources/icon.png",
+                "build-resources/icon.ico",
+                "build-resources/icons/**/*",
                 "build-info.json",
                 "package.json"
               ],
@@ -164,10 +174,16 @@ jobs:
               win: {
                 ...(winIcon ? { icon: winIcon } : {}),
                 signAndEditExecutable: true,
-                target: ["portable"]
+                target: ["nsis"]
               },
-              portable: {
-                artifactName: "${productName}-${version}.${ext}"
+              nsis: {
+                oneClick: false,
+                allowToChangeInstallationDirectory: true,
+                perMachine: false,
+                createDesktopShortcut: true,
+                createStartMenuShortcut: true,
+                shortcutName: "DiscBase Studio",
+                artifactName: "DiscBase-Studio-${version}-Setup.${ext}"
               },
               mac: {
                 ...(macIcon ? { icon: macIcon } : {}),
@@ -195,11 +211,22 @@ jobs:
               },
               linux: {
                 ...(linuxIcon ? { icon: linuxIcon } : {}),
-                target: ["AppImage"],
+                target: ["AppImage", "rpm"],
                 executableName: "discbase-studio",
                 maintainer: "DiscBase Studio <support@discbase.local>",
                 vendor: "DiscBase Studio",
                 category: "AudioVideo",
+                desktop: {
+                  entry: {
+                    Name: "DiscBase Studio",
+                    GenericName: "Music Catalog Workstation",
+                    Comment: "Album & Song Catalog Workstation for SQLite & MySQL",
+                    Icon: "discbase-studio",
+                    StartupWMClass: "discbase-studio",
+                    StartupNotify: "true",
+                    Categories: "AudioVideo;Audio;Music;"
+                  }
+                },
                 synopsis: "Album & Song Catalog Workstation for SQLite & MySQL",
                 description: "Spreadsheet-faithful catalog entry, XLSX batch import, and SQLite + MySQL Server workstation."
               }
@@ -261,6 +288,13 @@ jobs:
           fi
           ls -lhL "$EXTRACT_TMP/squashfs-root/.DirIcon"
           find "$EXTRACT_TMP/squashfs-root" -maxdepth 6 \( -name '*.desktop' -o -path '*/usr/share/icons/*' -name '*.png' \) | head -n 20
+          DESKTOP_FILE=$(find "$EXTRACT_TMP/squashfs-root" -maxdepth 2 -name '*.desktop' | head -n 1)
+          if [ -n "$DESKTOP_FILE" ]; then
+            echo "=== AppImage Desktop Entry ($DESKTOP_FILE) ==="
+            cat "$DESKTOP_FILE"
+            grep -q "StartupWMClass=discbase-studio" "$DESKTOP_FILE"
+          fi
+          ls -lh dist-electron/*.rpm
 
       - name: Verify Windows EXE embedded icon
         if: matrix.platform == 'windows'
@@ -392,6 +426,7 @@ jobs:
             dist-electron/*.exe
             dist-electron/*.dmg
             dist-electron/*.AppImage
+            dist-electron/*.rpm
           if-no-files-found: warn
 
   publish-release:
@@ -404,11 +439,11 @@ jobs:
         with:
           path: release-assets
 
-      - name: Collect AppImage, DMG, and EXE only
+      - name: Collect AppImage, RPM, DMG, and EXE only
         shell: bash
         run: |
           mkdir -p final-executables
-          find release-assets -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) -exec cp -v {} final-executables/ \;
+          find release-assets -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.rpm' \) -exec cp -v {} final-executables/ \;
           ls -la final-executables
 
       - name: Upload executables directly to GitHub Release
@@ -418,9 +453,10 @@ jobs:
           name: DiscBase Studio ${{ needs.build-executables.outputs.release_tag }}
           body: |
             ### Downloads
-            - **Linux / Fedora**: `.AppImage` (`chmod +x *.AppImage` then launch)
-            - **macOS (Apple Silicon & Intel Universal)**: `.dmg` (Ad-hoc signed universal bundle. Drag **DiscBase Studio.app** to **Applications**. On macOS Sequoia/Sonoma without an Apple Developer ID, run `xattr -cr "/Applications/DiscBase Studio.app"` once in Terminal or click **Open Anyway** in **System Settings -> Privacy & Security**.)
-            - **Windows**: `.exe` standalone executable
+            - **Fedora / RHEL Linux (Recommended)**: `.rpm` (`sudo dnf install ./DiscBase-Studio-*.rpm` — registers desktop icon & GNOME Dash pinning automatically)
+            - **Generic Linux**: `.AppImage` (`chmod +x *.AppImage` then launch; automatically registers local desktop shortcut & icon for Dash pinning)
+            - **macOS (Apple Silicon & Intel Universal)**: `.dmg` (Universal x86_64 + arm64 bundle. Drag **DiscBase Studio.app** to **Applications**. On macOS Sequoia without an Apple Developer ID, run `xattr -cr "/Applications/DiscBase Studio.app"` once in Terminal or click **Open Anyway** in **System Settings -> Privacy & Security**.)
+            - **Windows**: `Setup.exe` installer (installs permanently so Start Menu & taskbar pins persist across restarts)
           files: final-executables/*
           fail_on_unmatched_files: true
           make_latest: true
