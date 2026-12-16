@@ -22,7 +22,7 @@ jobs:
           - os: macos-latest
             platform: mac
             artifact_name: macos-dmg
-            builder_args: --mac dir
+            builder_args: --mac dir --universal
           - os: windows-latest
             platform: windows
             artifact_name: windows-exe
@@ -184,7 +184,7 @@ jobs:
                 entitlements: "build-resources/entitlements.mac.plist",
                 entitlementsInherit: "build-resources/entitlements.mac.plist",
                 extendInfo: {
-                  LSMinimumSystemVersion: "11.0",
+                  LSMinimumSystemVersion: "12.0",
                   NSHighResolutionCapable: true
                 }
               },
@@ -282,14 +282,19 @@ jobs:
           set -euo pipefail
           APP_PATH="dist-electron/mac-universal/DiscBase Studio.app"
           if [ ! -d "$APP_PATH" ]; then
-            APP_PATH=$(find dist-electron -maxdepth 2 -type d -name "*.app" ! -path "*-temp*" | head -n 1)
-          fi
-          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
-            echo "Error: Could not find packaged .app bundle inside dist-electron"
+            echo "Error: Expected universal app bundle at $APP_PATH, found:"
+            find dist-electron -maxdepth 3
             exit 1
           fi
 
-          # Verify .app bundle has embedded icon.icns
+          # Verify Info.plist, executable permissions, and embedded icon.icns
+          plutil -lint "$APP_PATH/Contents/Info.plist"
+          chmod +x "$APP_PATH/Contents/MacOS/"*
+          for helper_exec in "$APP_PATH/Contents/Frameworks/"*Helper*.app/Contents/MacOS/*; do
+            if [ -f "$helper_exec" ]; then
+              chmod +x "$helper_exec"
+            fi
+          done
           ls -lh "$APP_PATH/Contents/Resources/"*.icns
 
           VERSION=$(node -p "require('./package.json').version")
@@ -305,8 +310,23 @@ jobs:
           node electron/afterPack.cjs "$APP_PATH" "build-resources/entitlements.mac.plist"
 
           echo "Verifying universal architectures (x86_64 + arm64) and code signature..."
-          lipo -archs "$APP_PATH/Contents/MacOS/DiscBase Studio"
-          lipo -archs "$APP_PATH/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+          assert_universal_bin() {
+            local bin="$1"
+            local archs
+            archs=$(lipo -archs "$bin")
+            echo "$bin -> $archs"
+            if [[ "$archs" != *"x86_64"* ]] || [[ "$archs" != *"arm64"* ]]; then
+              echo "Error: Binary is not universal (missing x86_64 or arm64): $bin ($archs)"
+              exit 1
+            fi
+          }
+          assert_universal_bin "$APP_PATH/Contents/MacOS/DiscBase Studio"
+          assert_universal_bin "$APP_PATH/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+          for helper_exec in "$APP_PATH/Contents/Frameworks/"*Helper*.app/Contents/MacOS/*; do
+            if [ -f "$helper_exec" ]; then
+              assert_universal_bin "$helper_exec"
+            fi
+          done
           codesign -dvvv "$APP_PATH"
           codesign -d --entitlements :- "$APP_PATH" || true
 
