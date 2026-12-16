@@ -753,7 +753,7 @@ test('parseSpreadsheetRows auto-populates empty English track fields using ELOT 
 });
 
 test('electron/afterPack.cjs collectSigningTargets orders nested targets inside-out', async () => {
-  const { collectSigningTargets } = await import('../../electron/afterPack.cjs');
+  const { collectSigningTargets, buildCodesignArgs } = await import('../../electron/afterPack.cjs');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'discbase-mac-sign-'));
   try {
     const appDir = path.join(tmpDir, 'DiscBase Studio.app');
@@ -775,7 +775,6 @@ test('electron/afterPack.cjs collectSigningTargets orders nested targets inside-
       'MacOS'
     );
     const nativeAddonDir = path.join(contentsDir, 'Resources', 'app.asar.unpacked', 'node_modules', 'addon');
-
     fs.mkdirSync(macOsDir, { recursive: true });
     fs.mkdirSync(fwBinDir, { recursive: true });
     fs.mkdirSync(helperDir, { recursive: true });
@@ -797,6 +796,18 @@ test('electron/afterPack.cjs collectSigningTargets orders nested targets inside-
     );
     assert.ok(targets.frameworks.some((p: string) => p.endsWith('Electron Framework.framework')));
     assert.ok(targets.nestedApps.some((p: string) => p.endsWith('DiscBase Studio Helper.app')));
+
+    const entPath = path.join(tmpDir, 'entitlements.plist');
+    fs.writeFileSync(entPath, '<plist></plist>');
+    const appSignArgs = buildCodesignArgs(appDir, entPath);
+    assert.ok(appSignArgs.includes('--options'));
+    assert.equal(appSignArgs[appSignArgs.indexOf('--options') + 1], 'runtime');
+    assert.ok(appSignArgs.includes('--entitlements'));
+    assert.equal(appSignArgs[appSignArgs.indexOf('--entitlements') + 1], entPath);
+
+    const binSignArgs = buildCodesignArgs(path.join(fwBinDir, 'libffmpeg.dylib'), null);
+    assert.ok(binSignArgs.includes('--options'));
+    assert.equal(binSignArgs.includes('--entitlements'), false);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

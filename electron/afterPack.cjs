@@ -91,12 +91,17 @@ function collectSigningTargets(appPath) {
   return { innerBinaries, frameworks, nestedApps };
 }
 
-function codesignTarget(targetPath, entitlementsPath) {
-  const args = ['--force', '--sign', '-', '--timestamp=none'];
+function buildCodesignArgs(targetPath, entitlementsPath) {
+  const args = ['--force', '--sign', '-', '--timestamp=none', '--options', 'runtime'];
   if (entitlementsPath && fs.existsSync(entitlementsPath)) {
     args.push('--entitlements', entitlementsPath);
   }
   args.push(targetPath);
+  return args;
+}
+
+function codesignTarget(targetPath, entitlementsPath) {
+  const args = buildCodesignArgs(targetPath, entitlementsPath);
   execFileSync('codesign', args, { stdio: 'inherit' });
 }
 
@@ -123,8 +128,17 @@ function signMacAppInsideOut(appPath, entitlementsPath) {
     codesignTarget(fwPath, null);
   }
 
-  // 3. Sign all nested Helper .app bundles with Electron entitlements
+  // 3. Ensure helper executables are executable and sign all nested Helper .app bundles with Electron entitlements
   for (const helperApp of nestedApps) {
+    const helperMacOs = path.join(helperApp, 'Contents', 'MacOS');
+    if (fs.existsSync(helperMacOs)) {
+      for (const name of fs.readdirSync(helperMacOs)) {
+        const full = path.join(helperMacOs, name);
+        if (isMachOBinary(full)) {
+          fs.chmodSync(full, 0o755);
+        }
+      }
+    }
     codesignTarget(helperApp, resolvedEntitlements);
   }
 
@@ -134,6 +148,7 @@ function signMacAppInsideOut(appPath, entitlementsPath) {
     for (const name of fs.readdirSync(macOsDir)) {
       const full = path.join(macOsDir, name);
       if (isMachOBinary(full)) {
+        fs.chmodSync(full, 0o755);
         codesignTarget(full, resolvedEntitlements);
       }
     }
@@ -163,11 +178,16 @@ async function afterPack(context) {
     return;
   }
 
+  if (process.env.CSC_LINK) {
+    return;
+  }
+
   signMacAppInsideOut(appPath);
 }
 
 exports.default = afterPack;
 exports.collectSigningTargets = collectSigningTargets;
+exports.buildCodesignArgs = buildCodesignArgs;
 exports.signMacAppInsideOut = signMacAppInsideOut;
 
 if (require.main === module && process.argv[2]) {

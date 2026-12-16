@@ -9,6 +9,7 @@ asarUnpack:
   - server/schema.sql
   - server/schema.sqlite.sql
   - server/sql-wasm.wasm
+  - '**/*.node'
 directories:
   output: dist-electron
   buildResources: build-resources
@@ -38,12 +39,12 @@ mac:
         - universal
   category: public.app-category.music
   identity: null
-  hardenedRuntime: false
+  hardenedRuntime: true
   gatekeeperAssess: false
   entitlements: build-resources/entitlements.mac.plist
   entitlementsInherit: build-resources/entitlements.mac.plist
   extendInfo:
-    LSMinimumSystemVersion: '11.0'
+    LSMinimumSystemVersion: '12.0'
     NSHighResolutionCapable: true
 dmg:
   icon: build-resources/icon.icns
