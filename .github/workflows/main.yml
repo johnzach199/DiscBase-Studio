@@ -19,7 +19,7 @@ jobs:
             platform: linux
             artifact_name: linux-packages
             builder_args: --linux AppImage rpm
-          - os: macos-latest
+          - os: macos-15
             platform: mac
             artifact_name: macos-dmg
             builder_args: --mac dir --universal
