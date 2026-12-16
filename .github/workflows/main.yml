@@ -45,7 +45,7 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Install Electron & Electron Builder (dev build tools)
-        run: npm install --no-save --legacy-peer-deps electron@35 electron-builder@25
+        run: npm install --no-save --legacy-peer-deps electron@41 electron-builder@26
 
       - name: Generate macOS ICNS icon from PNG
         if: matrix.platform == 'mac'
@@ -140,7 +140,8 @@ jobs:
                 "dist-server/sql-wasm.wasm",
                 "server/schema.sql",
                 "server/schema.sqlite.sql",
-                "server/sql-wasm.wasm"
+                "server/sql-wasm.wasm",
+                "**/*.node"
               ],
               directories: {
                 output: "dist-electron",
@@ -178,7 +179,7 @@ jobs:
                 ],
                 category: "public.app-category.music",
                 identity: null,
-                hardenedRuntime: false,
+                hardenedRuntime: true,
                 gatekeeperAssess: false,
                 entitlements: "build-resources/entitlements.mac.plist",
                 entitlementsInherit: "build-resources/entitlements.mac.plist",
@@ -300,11 +301,34 @@ jobs:
           mkdir -p "$DMG_STAGE" "$MOUNT_DIR"
           trap 'hdiutil detach "$MOUNT_DIR" -force >/dev/null 2>&1 || true; rm -rf "$WORK_TMP"' EXIT
 
-          echo "Clearing xattrs and applying inside-out ad-hoc signature with Sequoia entitlements to $APP_PATH"
+          echo "Clearing xattrs and applying inside-out ad-hoc runtime signature with Sequoia entitlements to $APP_PATH"
           node electron/afterPack.cjs "$APP_PATH" "build-resources/entitlements.mac.plist"
+
+          echo "Verifying universal architectures (x86_64 + arm64) and code signature..."
+          lipo -archs "$APP_PATH/Contents/MacOS/DiscBase Studio"
+          lipo -archs "$APP_PATH/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+          codesign -dvvv "$APP_PATH"
+          codesign -d --entitlements :- "$APP_PATH" || true
 
           ditto "$APP_PATH" "$DMG_STAGE/DiscBase Studio.app"
           ln -s /Applications "$DMG_STAGE/Applications"
+
+          node -e '
+            const fs = require("fs");
+            const text = [
+              "DiscBase Studio — macOS Sequoia (15.x) First-Launch Note",
+              "--------------------------------------------------------",
+              "1. Drag \"DiscBase Studio.app\" into the \"Applications\" folder.",
+              "2. Because this open-source build does not use a paid Apple Developer ID certificate,",
+              "   macOS Sequoia attaches a browser quarantine flag to downloads from GitHub.",
+              "3. If macOS says the app cannot be verified or appears damaged:",
+              "   Open Terminal and run once:",
+              "     xattr -cr \"/Applications/DiscBase Studio.app\"",
+              "   Or go to System Settings -> Privacy & Security and click \"Open Anyway\".",
+              ""
+            ].join("\n");
+            fs.writeFileSync(process.argv[1], text, "utf8");
+          ' "$DMG_STAGE/READ ME (macOS Sequoia).txt"
 
           if [ -f "build-resources/icon.icns" ]; then
             cp "build-resources/icon.icns" "$DMG_STAGE/.VolumeIcon.icns"
@@ -330,15 +354,6 @@ jobs:
           fi
 
           hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -o "$DMG_OUT"
-
-          # Also stamp custom icon directly onto the .dmg file when macOS CLT Rez/DeRez/SetFile exist
-          if [ -f "build-resources/icon.icns" ] && command -v DeRez >/dev/null 2>&1 && command -v Rez >/dev/null 2>&1 && command -v SetFile >/dev/null 2>&1; then
-            cp "build-resources/icon.icns" "$WORK_TMP/icon.icns"
-            sips -i "$WORK_TMP/icon.icns" >/dev/null
-            DeRez -only icns "$WORK_TMP/icon.icns" > "$WORK_TMP/icon.rsrc"
-            Rez -append "$WORK_TMP/icon.rsrc" -o "$DMG_OUT"
-            SetFile -a C "$DMG_OUT"
-          fi
 
           echo "Verifying DMG integrity, mounted volume icon, and bundle signature..."
           hdiutil verify "$DMG_OUT"
