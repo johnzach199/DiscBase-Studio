@@ -5,6 +5,21 @@ on:
     branches: [ main, master ]
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: 'macOS runner pool (switch to macos-15-intel if macos-15 is queued)'
+        required: false
+        default: 'macos-15'
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+          - macos-26
+          - macos-latest
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -28,7 +43,7 @@ jobs:
             artifact_name: windows-exe
             builder_args: --win nsis
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.platform == 'mac' && (inputs.mac_runner || matrix.os) || matrix.os }}
     outputs:
       release_tag: ${{ steps.meta.outputs.release_tag }}
 
@@ -111,6 +126,13 @@ jobs:
             if (!pkg.author || (typeof pkg.author === "string" && !pkg.author.includes("@"))) {
               pkg.author = "DiscBase Studio <support@discbase.local>";
             }
+            pkg.devDependencies = pkg.devDependencies || {};
+            for (const buildPkg of ["vite", "@vitejs/plugin-react", "@tailwindcss/vite", "@types/sql.js"]) {
+              if (pkg.dependencies && pkg.dependencies[buildPkg]) {
+                pkg.devDependencies[buildPkg] = pkg.dependencies[buildPkg];
+                delete pkg.dependencies[buildPkg];
+              }
+            }
             fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
             fs.writeFileSync("build-info.json", JSON.stringify({
               version: appVersion,
@@ -141,14 +163,14 @@ jobs:
               copyright: "Copyright © 2026 DiscBase Studio",
               ...(baseIcon ? { icon: baseIcon } : {}),
               publish: null,
+              npmRebuild: false,
               asarUnpack: [
                 "dist/**/*",
                 "dist-server/sql-wasm.wasm",
                 "server/schema.sql",
                 "server/schema.sqlite.sql",
                 "server/sql-wasm.wasm",
-                "build-resources/**/*",
-                "**/*.node"
+                "build-resources/**/*"
               ],
               directories: {
                 output: "dist-electron",
@@ -165,7 +187,9 @@ jobs:
                 "build-resources/icon.ico",
                 "build-resources/icons/**/*",
                 "build-info.json",
-                "package.json"
+                "package.json",
+                "!node_modules",
+                "!**/node_modules/**/*"
               ],
               extraMetadata: {
                 main: "electron/main.cjs"
