@@ -1,0 +1,994 @@
+Run npx electron-builder --mac dir --universal --config electron-builder.ci.json --publish never
+  • electron-builder  version=26.18.0 os=24.6.0
+  • loaded configuration  file=/Users/runner/work/DiscBase-Studio/DiscBase-Studio/electron-builder.ci.json
+  • effective config  config=directories:
+  output: dist-electron
+  buildResources: build-resources
+appId: com.discbase.studio
+productName: DiscBase Studio
+copyright: Copyright © 2026 DiscBase Studio
+icon: build-resources/icon.png
+publish: null
+asarUnpack:
+  - dist/**/*
+  - dist-server/sql-wasm.wasm
+  - server/schema.sql
+  - server/schema.sqlite.sql
+  - server/sql-wasm.wasm
+  - build-resources/**/*
+  - '**/*.node'
+files:
+  - filter:
+      - dist/**/*
+      - dist-server/**/*
+      - electron/**/*
+      - server/schema.sql
+      - server/schema.sqlite.sql
+      - server/sql-wasm.wasm
+      - build-resources/icon.png
+      - build-resources/icon.ico
+      - build-resources/icons/**/*
+      - build-info.json
+      - package.json
+extraMetadata:
+  main: electron/main.cjs
+afterPack: electron/afterPack.cjs
+win:
+  icon: build-resources/icon.ico
+  signAndEditExecutable: true
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: DiscBase Studio
+  artifactName: DiscBase-Studio-${version}-Setup.${ext}
+mac:
+  icon: build-resources/icon.icns
+  target:
+    - target: dir
+      arch:
+        - universal
+  category: public.app-category.music
+  identity: null
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build-resources/entitlements.mac.plist
+  entitlementsInherit: build-resources/entitlements.mac.plist
+  extendInfo:
+    LSMinimumSystemVersion: '12.0'
+    NSHighResolutionCapable: true
+dmg:
+  icon: build-resources/icon.icns
+  sign: false
+  writeUpdateInfo: false
+linux:
+  icon: build-resources/icons
+  target:
+    - AppImage
+    - rpm
+  executableName: discbase-studio
+  maintainer: DiscBase Studio <support@discbase.local>
+  vendor: DiscBase Studio
+  category: AudioVideo
+  desktop:
+    entry:
+      Name: DiscBase Studio
+      GenericName: Music Catalog Workstation
+      Comment: Album & Song Catalog Workstation for SQLite & MySQL
+      Icon: discbase-studio
+      StartupWMClass: discbase-studio
+      StartupNotify: 'true'
+      Categories: AudioVideo;Audio;Music;
+  synopsis: Album & Song Catalog Workstation for SQLite & MySQL
+  description: Spreadsheet-faithful catalog entry, XLSX batch import, and SQLite + MySQL Server workstation.
+
+  • packageManager not detected by file, falling back to environment detection  resolvedPackageManager=npm detected=/Users/runner/work/DiscBase-Studio/DiscBase-Studio
+  • spawning        command=npm prefix -w cwd=/Users/runner/work/DiscBase-Studio/DiscBase-Studio
+  • exited          command=npm code=1 pid=1896
+  • workspace root command failed, falling back to package.json walk  command=npm prefix -w error=npm process failed ERR_ELECTRON_BUILDER_CANNOT_EXECUTE
+Exit code:
+1
+  • no event listeners found  event=beforePack
+  • executing @electron/rebuild  electronVersion=41.10.7 arch=x64 buildFromSource=false workspaceRoot=/Users/runner/work/DiscBase-Studio/DiscBase-Studio projectDir=./ appDir=./
+  • installing native dependencies  arch=x64
+  • completed installing native dependencies
+  • packaging       platform=darwin arch=x64 electron=41.10.7 appOutDir=dist-electron/mac-universal-x64-temp
+  • no custom electronDist provided, unpacking default Electron distribution
+  • downloaded      label=electron progress=100%
+  • downloaded electron zip extracted successfully  output=/Users/runner/work/DiscBase-Studio/DiscBase-Studio/dist-electron/mac-universal-x64-temp
+  • no event listeners found  event=afterExtract
+  • searching for node modules  pm=npm searchDir=/Users/runner/work/DiscBase-Studio/DiscBase-Studio
+  • `npm list` returned non-zero exit code, but it MIGHT be expected (https://github.com/npm/npm/issues/17624). Check stderr for details.
+  • note: there was node module collector output on stderr  stderr=npm error code ELSPROBLEMS
+npm error extraneous: @electron-internal/extract-zip@1.0.11 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron-internal/extract-zip
+npm error extraneous: @electron/asar@3.4.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar
+npm error extraneous: @electron/fuses@1.8.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/fuses
+npm error extraneous: @electron/get@5.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/get
+npm error extraneous: @electron/notarize@2.5.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize
+npm error extraneous: @electron/osx-sign@1.3.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign
+npm error extraneous: @electron/rebuild@4.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/rebuild
+npm error extraneous: @electron/universal@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal
+npm error extraneous: @isaacs/fs-minipass@4.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@isaacs/fs-minipass
+npm error extraneous: @malept/cross-spawn-promise@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/cross-spawn-promise
+npm error extraneous: @malept/flatpak-bundler@0.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler
+npm error extraneous: @noble/hashes@1.8.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@noble/hashes
+npm error extraneous: @peculiar/asn1-schema@2.11.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/asn1-schema
+npm error extraneous: @peculiar/json-schema@1.1.12 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/json-schema
+npm error extraneous: @peculiar/utils@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/utils
+npm error extraneous: @peculiar/webcrypto@1.7.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/webcrypto
+npm error extraneous: @sindresorhus/is@4.6.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@sindresorhus/is
+npm error extraneous: @szmarczak/http-timer@4.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@szmarczak/http-timer
+npm error extraneous: @types/cacheable-request@6.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/cacheable-request
+npm error extraneous: @types/debug@4.1.13 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/debug
+npm error extraneous: @types/fs-extra@9.0.13 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/fs-extra
+npm error extraneous: @types/http-cache-semantics@4.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/http-cache-semantics
+npm error extraneous: @types/keyv@3.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/keyv
+npm error extraneous: @types/ms@2.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/ms
+npm error extraneous: @types/responselike@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/responselike
+npm error extraneous: @xmldom/xmldom@0.8.15 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@xmldom/xmldom
+npm error extraneous: abbrev@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/abbrev
+npm error extraneous: ajv@8.20.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ajv
+npm error extraneous: ansi-regex@5.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ansi-regex
+npm error extraneous: ansi-styles@4.3.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ansi-styles
+npm error extraneous: app-builder-lib@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib
+npm error extraneous: argparse@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/argparse
+npm error extraneous: asn1js@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/asn1js
+npm error extraneous: async-exit-hook@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/async-exit-hook
+npm error extraneous: async@3.2.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/async
+npm error extraneous: asynckit@0.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/asynckit
+npm error extraneous: at-least-node@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/at-least-node
+npm error extraneous: aws4@1.13.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/aws4
+npm error extraneous: balanced-match@4.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/balanced-match
+npm error extraneous: bluebird@3.7.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/bluebird
+npm error extraneous: boolean@3.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/boolean
+npm error extraneous: brace-expansion@5.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/brace-expansion
+npm error extraneous: buffer-from@1.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/buffer-from
+npm error extraneous: builder-util-runtime@9.7.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util-runtime
+npm error extraneous: builder-util@26.16.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util
+npm error extraneous: bytestreamjs@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/bytestreamjs
+npm error extraneous: cacheable-lookup@5.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cacheable-lookup
+npm error extraneous: cacheable-request@7.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cacheable-request
+npm error extraneous: chalk@4.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/chalk
+npm error extraneous: chownr@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/chownr
+npm error extraneous: chromium-pickle-js@0.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/chromium-pickle-js
+npm error extraneous: ci-info@4.5.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ci-info
+npm error extraneous: cliui@8.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cliui
+npm error extraneous: clone-response@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/clone-response
+npm error extraneous: color-convert@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/color-convert
+npm error extraneous: color-name@1.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/color-name
+npm error extraneous: combined-stream@1.0.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/combined-stream
+npm error extraneous: commander@5.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/commander
+npm error extraneous: compare-version@0.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/compare-version
+npm error extraneous: concat-map@0.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/concat-map
+npm error extraneous: core-util-is@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/core-util-is
+npm error extraneous: cross-spawn@7.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cross-spawn
+npm error extraneous: decompress-response@6.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/decompress-response
+npm error extraneous: defer-to-connect@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/defer-to-connect
+npm error extraneous: define-data-property@1.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/define-data-property
+npm error extraneous: define-properties@1.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/define-properties
+npm error extraneous: delayed-stream@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/delayed-stream
+npm error extraneous: detect-node@2.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/detect-node
+npm error extraneous: dir-compare@4.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare
+npm error extraneous: dmg-builder@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dmg-builder
+npm error extraneous: dotenv-expand@11.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dotenv-expand
+npm error extraneous: duplexer2@0.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/duplexer2
+npm error extraneous: ejs@3.1.10 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ejs
+npm error extraneous: electron-builder@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron-builder
+npm error extraneous: electron-publish@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron-publish
+npm error extraneous: electron@41.10.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron
+npm error extraneous: emoji-regex@8.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/emoji-regex
+npm error extraneous: end-of-stream@1.4.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/end-of-stream
+npm error extraneous: env-paths@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/env-paths
+npm error extraneous: err-code@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/err-code
+npm error extraneous: es-set-tostringtag@2.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/es-set-tostringtag
+npm error extraneous: es6-error@4.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/es6-error
+npm error extraneous: escape-string-regexp@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/escape-string-regexp
+npm error extraneous: exponential-backoff@3.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/exponential-backoff
+npm error extraneous: fast-deep-equal@3.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fast-deep-equal
+npm error extraneous: fast-uri@3.1.9 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fast-uri
+npm error extraneous: filelist@1.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist
+npm error extraneous: form-data@4.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/form-data
+npm error extraneous: fs-extra@10.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fs-extra
+npm error extraneous: fs.realpath@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fs.realpath
+npm error extraneous: get-caller-file@2.0.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/get-caller-file
+npm error extraneous: get-stream@5.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/get-stream
+npm error extraneous: glob@7.2.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob
+npm error extraneous: global-agent@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/global-agent
+npm error extraneous: globalthis@1.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/globalthis
+npm error extraneous: got@11.8.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/got
+npm error extraneous: has-flag@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/has-flag
+npm error extraneous: has-property-descriptors@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/has-property-descriptors
+npm error extraneous: has-tostringtag@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/has-tostringtag
+npm error extraneous: hosted-git-info@4.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/hosted-git-info
+npm error extraneous: http-cache-semantics@4.3.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-cache-semantics
+npm error extraneous: http-proxy-agent@7.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-proxy-agent
+npm error extraneous: http2-wrapper@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http2-wrapper
+npm error extraneous: inflight@1.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/inflight
+npm error extraneous: is-fullwidth-code-point@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/is-fullwidth-code-point
+npm error extraneous: isarray@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/isarray
+npm error extraneous: isbinaryfile@5.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/isbinaryfile
+npm error extraneous: isexe@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/isexe
+npm error extraneous: jake@10.9.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/jake
+npm error extraneous: js-yaml@4.3.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/js-yaml
+npm error extraneous: json-buffer@3.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json-buffer
+npm error extraneous: json-schema-traverse@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json-schema-traverse
+npm error extraneous: json-stringify-safe@5.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json-stringify-safe
+npm error extraneous: json5@2.2.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json5
+npm error extraneous: jsonfile@6.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/jsonfile
+npm error extraneous: keyv@4.5.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/keyv
+npm error extraneous: lazy-val@1.0.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lazy-val
+npm error extraneous: lodash@4.18.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lodash
+npm error extraneous: lowercase-keys@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lowercase-keys
+npm error extraneous: lru-cache@6.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lru-cache
+npm error extraneous: matcher@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/matcher
+npm error extraneous: mimic-response@1.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/mimic-response
+npm error extraneous: minimatch@10.2.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minimatch
+npm error extraneous: minimist@1.2.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minimist
+npm error extraneous: minipass@7.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minipass
+npm error extraneous: minizlib@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minizlib
+npm error extraneous: node-abi@4.43.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-abi
+npm error extraneous: node-api-version@0.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-api-version
+npm error extraneous: node-gyp@12.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp
+npm error extraneous: node-int64@0.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-int64
+npm error extraneous: nopt@9.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/nopt
+npm error extraneous: normalize-url@6.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/normalize-url
+npm error extraneous: object-keys@1.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/object-keys
+npm error extraneous: once@1.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/once
+npm error extraneous: p-cancelable@2.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/p-cancelable
+npm error extraneous: p-limit@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/p-limit
+npm error extraneous: path-is-absolute@1.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/path-is-absolute
+npm error extraneous: path-key@3.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/path-key
+npm error extraneous: pe-library@0.4.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pe-library
+npm error extraneous: pkijs@3.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pkijs
+npm error extraneous: plist@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/plist
+npm error extraneous: proc-log@6.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/proc-log
+npm error extraneous: process-nextick-args@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/process-nextick-args
+npm error extraneous: progress@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/progress
+npm error extraneous: promise-retry@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/promise-retry
+npm error extraneous: proper-lockfile@4.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/proper-lockfile
+npm error extraneous: pump@3.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pump
+npm error extraneous: pvtsutils@1.3.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pvtsutils
+npm error extraneous: pvutils@1.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pvutils
+npm error extraneous: quick-lru@5.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/quick-lru
+npm error extraneous: read-binary-file-arch@1.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/read-binary-file-arch
+npm error extraneous: readable-stream@2.3.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/readable-stream
+npm error extraneous: require-directory@2.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/require-directory
+npm error extraneous: require-from-string@2.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/require-from-string
+npm error extraneous: resedit@1.7.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/resedit
+npm error extraneous: resolve-alpn@1.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/resolve-alpn
+npm error extraneous: responselike@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/responselike
+npm error extraneous: roarr@2.15.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/roarr
+npm error extraneous: sanitize-filename@1.6.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sanitize-filename
+npm error extraneous: sax@1.8.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sax
+npm error extraneous: semver-compare@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/semver-compare
+npm error extraneous: semver@7.8.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/semver
+npm error extraneous: serialize-error@7.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/serialize-error
+npm error extraneous: shebang-command@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/shebang-command
+npm error extraneous: shebang-regex@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/shebang-regex
+npm error extraneous: signal-exit@3.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/signal-exit
+npm error extraneous: simple-update-notifier@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/simple-update-notifier
+npm error extraneous: source-map-support@0.5.21 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/source-map-support
+npm error extraneous: source-map@0.6.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/source-map
+npm error extraneous: sprintf-js@1.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sprintf-js
+npm error extraneous: stat-mode@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/stat-mode
+npm error extraneous: string_decoder@1.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/string_decoder
+npm error extraneous: string-width@4.2.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/string-width
+npm error extraneous: strip-ansi@6.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/strip-ansi
+npm error extraneous: sumchecker@3.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sumchecker
+npm error extraneous: supports-color@7.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/supports-color
+npm error extraneous: tar@7.5.24 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tar
+npm error extraneous: temp-file@3.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/temp-file
+npm error extraneous: tiny-async-pool@1.3.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tiny-async-pool
+npm error extraneous: tmp-promise@3.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tmp-promise
+npm error extraneous: tmp@0.2.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tmp
+npm error extraneous: truncate-utf8-bytes@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/truncate-utf8-bytes
+npm error extraneous: type-fest@0.13.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/type-fest
+npm error extraneous: undici@7.30.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/undici
+npm error extraneous: universalify@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/universalify
+npm error extraneous: unzipper@0.12.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/unzipper
+npm error extraneous: utf8-byte-length@1.0.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/utf8-byte-length
+npm error extraneous: util-deprecate@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/util-deprecate
+npm error extraneous: webcrypto-core@1.9.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/webcrypto-core
+npm error extraneous: which@5.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/which
+npm error extraneous: wrap-ansi@7.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/wrap-ansi
+npm error extraneous: wrappy@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/wrappy
+npm error extraneous: xmlbuilder@15.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/xmlbuilder
+npm error extraneous: y18n@5.0.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/y18n
+npm error extraneous: yallist@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yallist
+npm error extraneous: yargs-parser@21.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yargs-parser
+npm error extraneous: yargs@17.7.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yargs
+npm error extraneous: yocto-queue@0.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yocto-queue
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar/node_modules/balanced-match
+npm error extraneous: brace-expansion@1.1.22 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar/node_modules/brace-expansion
+npm error extraneous: minimatch@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar/node_modules/minimatch
+npm error extraneous: fs-extra@9.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/fuses/node_modules/fs-extra
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/get/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/get/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize/node_modules/debug
+npm error extraneous: fs-extra@9.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize/node_modules/fs-extra
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign/node_modules/debug
+npm error extraneous: isbinaryfile@4.0.10 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign/node_modules/isbinaryfile
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/rebuild/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/rebuild/node_modules/ms
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/balanced-match
+npm error extraneous: brace-expansion@2.1.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/brace-expansion
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/debug
+npm error extraneous: fs-extra@11.4.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/fs-extra
+npm error extraneous: minimatch@9.0.9 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/minimatch
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler/node_modules/debug
+npm error extraneous: fs-extra@9.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler/node_modules/fs-extra
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler/node_modules/ms
+npm error extraneous: @electron/get@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/@electron/get
+npm error extraneous: ci-info@4.3.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/ci-info
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/debug
+npm error extraneous: dotenv@16.6.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/dotenv
+npm error missing: electron-builder-squirrel-windows@26.18.0, required by app-builder-lib@26.18.0
+npm error extraneous: env-paths@2.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/env-paths
+npm error extraneous: jsonfile@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/jsonfile
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/ms
+npm error extraneous: semver@7.7.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/semver
+npm error extraneous: universalify@0.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/universalify
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util-runtime/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util-runtime/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util/node_modules/ms
+npm error extraneous: isexe@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cross-spawn/node_modules/isexe
+npm error extraneous: which@2.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cross-spawn/node_modules/which
+npm error extraneous: mimic-response@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/decompress-response/node_modules/mimic-response
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare/node_modules/balanced-match
+npm error extraneous: brace-expansion@1.1.22 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare/node_modules/brace-expansion
+npm error extraneous: minimatch@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare/node_modules/minimatch
+npm error extraneous: dotenv@16.6.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dotenv-expand/node_modules/dotenv
+npm error extraneous: mime@2.6.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron-publish/node_modules/mime
+npm error extraneous: @types/node@24.19.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron/node_modules/@types/node
+npm error extraneous: undici-types@7.24.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron/node_modules/undici-types
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist/node_modules/balanced-match
+npm error extraneous: brace-expansion@2.1.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist/node_modules/brace-expansion
+npm error extraneous: minimatch@5.1.9 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist/node_modules/minimatch
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob/node_modules/balanced-match
+npm error extraneous: brace-expansion@1.1.22 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob/node_modules/brace-expansion
+npm error extraneous: minimatch@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob/node_modules/minimatch
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-proxy-agent/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-proxy-agent/node_modules/ms
+npm error extraneous: env-paths@2.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/env-paths
+npm error extraneous: isexe@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/isexe
+npm error extraneous: undici@6.29.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/undici
+npm error extraneous: which@6.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/which
+npm error extraneous: @noble/hashes@1.8.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pkijs/node_modules/@noble/hashes
+npm error extraneous: retry@0.12.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/promise-retry/node_modules/retry
+npm error extraneous: retry@0.12.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/proper-lockfile/node_modules/retry
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/read-binary-file-arch/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/read-binary-file-arch/node_modules/ms
+npm error extraneous: safe-buffer@5.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/readable-stream/node_modules/safe-buffer
+npm error extraneous: safe-buffer@5.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/string_decoder/node_modules/safe-buffer
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sumchecker/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sumchecker/node_modules/ms
+npm error extraneous: yallist@5.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tar/node_modules/yallist
+npm error extraneous: semver@5.7.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tiny-async-pool/node_modules/semver
+npm error extraneous: fs-extra@11.3.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/unzipper/node_modules/fs-extra
+npm error invalid: esbuild@0.25.12 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/esbuild
+npm error extraneous: fs-extra@8.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/@electron/get/node_modules/fs-extra
+npm error extraneous: semver@6.3.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/@electron/get/node_modules/semver
+npm error A complete log of this run can be found in: /Users/runner/.npm/_logs/2026-12-17T01_25_52_872Z-debug-0.log
+
+  • node modules collection complete  packageName=discbase-studio depCount=171
+  • collected node modules  pm=npm searchDir=/Users/runner/work/DiscBase-Studio/DiscBase-Studio depCount=171
+  • duplicate dependency references  dependencies=["glob@7.2.3","brace-expansion@1.1.22","chalk@4.1.2","jsonfile@6.2.1","sumchecker@3.0.1","jsonfile@6.2.1","promise-retry@2.0.1","fs-extra@10.1.0","plist@3.1.0","@malept/cross-spawn-promise@2.0.0","node-abi@4.43.0","node-api-version@0.2.1","node-gyp@12.4.0","read-binary-file-arch@1.0.6","@electron/asar@3.4.1","@malept/cross-spawn-promise@2.0.0","dir-compare@4.2.0","jsonfile@6.2.1","brace-expansion@2.1.8","plist@3.1.0","https-proxy-agent@7.0.6","fetch-blob@3.2.0","gaxios@7.3.1","ecdsa-sig-formatter@1.0.11","@types/node@22.20.8","cross-spawn@7.1.2","jsonfile@6.2.1","tmp-promise@3.0.3","@peculiar/utils@2.0.3","asn1js@3.1.0","@peculiar/asn1-schema@2.11.1","@peculiar/json-schema@1.1.12","@peculiar/utils@2.0.3","webcrypto-core@1.9.2","@jridgewell/trace-mapping@0.3.31","lightningcss@1.33.0","@emnapi/wasi-threads@1.2.3","@emnapi/core@1.11.3","@emnapi/runtime@1.11.3","@tybys/wasm-util@0.10.3","vite@8.4.4","@types/keyv@3.1.4","@types/responselike@1.0.3","@types/node@22.20.8","@types/node@22.20.8","@types/node@22.20.8","@types/node@22.20.8","vite@8.4.4","color-convert@2.0.1","@electron/asar@3.4.1","@electron/fuses@1.8.0","debug@4.4.3","jsonfile@4.0.0","global-agent@3.0.0","got@11.8.6","sumchecker@3.0.1","@electron/notarize@2.5.0","@electron/osx-sign@1.3.3","@electron/rebuild@4.2.1","@electron/universal@2.0.3","@malept/flatpak-bundler@0.4.0","@peculiar/webcrypto@1.7.2","@types/fs-extra@9.0.13","ajv@8.20.0","asn1js@3.1.0","builder-util-runtime@9.7.0","builder-util@26.16.0","dmg-builder@26.18.0","dotenv-expand@11.0.7","ejs@3.1.10","electron-publish@26.18.0","fs-extra@10.1.0","hosted-git-info@4.1.0","js-yaml@4.3.3","minimatch@10.2.6","pkijs@3.4.3","plist@3.1.0","proper-lockfile@4.1.2","resedit@1.7.2","tar@7.5.24","temp-file@3.4.0","tiny-async-pool@1.3.0","unzipper@0.12.5","which@5.0.0","pvtsutils@1.3.6","@types/debug@4.1.13","builder-util-runtime@9.7.0","chalk@4.1.2","cross-spawn@7.1.2","fs-extra@10.1.0","http-proxy-agent@7.0.2","js-yaml@4.3.3","sanitize-filename@1.6.5","source-map-support@0.5.21","temp-file@3.4.0","tiny-async-pool@1.3.0","clone-response@1.0.3","get-stream@5.2.0","keyv@4.5.4","responselike@2.0.1","ansi-styles@4.3.0","supports-color@7.2.0","string-width@4.2.3","strip-ansi@6.0.1","wrap-ansi@7.0.0","shebang-command@2.0.0","define-data-property@1.1.4","has-property-descriptors@1.0.2","brace-expansion@1.1.22","p-limit@3.1.0","app-builder-lib@26.18.0","builder-util@26.16.0","fs-extra@10.1.0","js-yaml@4.3.3","readable-stream@2.3.8","jake@10.9.4","app-builder-lib@26.18.0","builder-util-runtime@9.7.0","builder-util@26.16.0","chalk@4.1.2","dmg-builder@26.18.0","fs-extra@10.1.0","simple-update-notifier@2.0.0","yargs@17.7.3","@types/fs-extra@9.0.13","builder-util-runtime@9.7.0","builder-util@26.16.0","chalk@4.1.2","form-data@4.0.7","fs-extra@10.1.0","@electron/get@5.1.1","once@1.4.0","call-bind-apply-helpers@1.0.2","es-object-atoms@1.1.2","hasown@2.0.4","has-tostringtag@1.0.2","mime-types@2.1.35","debug@2.6.9","http-errors@2.0.1","on-finished@2.4.2","qs@6.16.3","http-errors@2.0.1","iconv-lite@0.4.24","type-is@1.6.18","debug@2.6.9","on-finished@2.4.2","call-bind-apply-helpers@1.0.2","get-intrinsic@1.3.0","get-intrinsic@1.3.0","call-bound@1.0.4","get-intrinsic@1.3.0","side-channel-map@1.0.1","debug@2.6.9","http-errors@2.0.1","on-finished@2.4.2","send@0.19.2","mime-types@2.1.35","brace-expansion@2.1.8","combined-stream@1.0.8","es-set-tostringtag@2.1.0","hasown@2.0.4","jsonfile@6.2.1","pump@3.0.4","inflight@1.0.6","brace-expansion@1.1.22","once@1.4.0","matcher@3.0.0","roarr@2.15.4","serialize-error@7.0.1","define-properties@1.2.1","@szmarczak/http-timer@4.0.6","@types/cacheable-request@6.0.3","@types/responselike@1.0.3","cacheable-request@7.0.4","decompress-response@6.0.0","http2-wrapper@1.0.3","responselike@2.0.1","lru-cache@6.0.0","once@1.4.0","filelist@1.0.6","brace-expansion@5.1.5","react-dom@19.3.1","react-dom@19.3.1","@types/node@22.20.8","nopt@9.0.0","tar@7.5.24","asn1js@3.1.0","pvtsutils@1.3.6","end-of-stream@1.4.5","once@1.4.0","string_decoder@1.1.1","globalthis@1.0.4","truncate-utf8-bytes@1.0.2","strip-ansi@6.0.1","@isaacs/fs-minipass@4.0.1","minizlib@3.1.0","fs-extra@10.1.0","duplexer2@0.1.4","jsonfile@6.2.1","@types/node@22.20.8","tinyglobby@0.2.17","@peculiar/asn1-schema@2.11.1","@peculiar/json-schema@1.1.12","@peculiar/utils@2.0.3","asn1js@3.1.0","ansi-styles@4.3.0","string-width@4.2.3","strip-ansi@6.0.1","cliui@8.0.1","string-width@4.2.3"]
+  • identified module  dep=@emnapi/core from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@emnapi/core filesCount=12
+  • identified module  dep=@emnapi/runtime from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@emnapi/runtime filesCount=13
+  • identified module  dep=@emnapi/wasi-threads from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@emnapi/wasi-threads filesCount=12
+  • identified module  dep=@google/genai from=node_modules/@google/genai to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@google/genai filesCount=19
+  • identified module  dep=@jridgewell/gen-mapping from=node_modules/@jridgewell/gen-mapping to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/gen-mapping filesCount=26
+  • identified module  dep=@jridgewell/remapping from=node_modules/@jridgewell/remapping to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/remapping filesCount=31
+  • identified module  dep=@jridgewell/resolve-uri from=node_modules/@jridgewell/resolve-uri to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/resolve-uri filesCount=6
+  • identified module  dep=@jridgewell/sourcemap-codec from=node_modules/@jridgewell/sourcemap-codec to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/sourcemap-codec filesCount=31
+  • identified module  dep=@jridgewell/trace-mapping from=node_modules/@jridgewell/trace-mapping to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/trace-mapping filesCount=51
+  • identified module  dep=@napi-rs/wasm-runtime from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@napi-rs/wasm-runtime filesCount=8
+  • identified module  dep=@oxc-project/types from=node_modules/@oxc-project/types to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@oxc-project/types filesCount=2
+  • identified module  dep=@protobufjs/aspromise from=node_modules/@protobufjs/aspromise to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/aspromise filesCount=3
+  • identified module  dep=@protobufjs/base64 from=node_modules/@protobufjs/base64 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/base64 filesCount=3
+  • identified module  dep=@protobufjs/codegen from=node_modules/@protobufjs/codegen to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/codegen filesCount=3
+  • identified module  dep=@protobufjs/eventemitter from=node_modules/@protobufjs/eventemitter to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/eventemitter filesCount=3
+  • identified module  dep=@protobufjs/fetch from=node_modules/@protobufjs/fetch to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/fetch filesCount=4
+  • identified module  dep=@protobufjs/float from=node_modules/@protobufjs/float to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/float filesCount=5
+  • identified module  dep=@protobufjs/path from=node_modules/@protobufjs/path to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/path filesCount=3
+  • identified module  dep=@protobufjs/pool from=node_modules/@protobufjs/pool to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/pool filesCount=3
+  • identified module  dep=@protobufjs/utf8 from=node_modules/@protobufjs/utf8 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/utf8 filesCount=3
+  • identified module  dep=@rolldown/binding-darwin-arm64 from=node_modules/@rolldown/binding-darwin-arm64 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@rolldown/binding-darwin-arm64 filesCount=2
+  • identified module  dep=@rolldown/pluginutils from=node_modules/@rolldown/pluginutils to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@rolldown/pluginutils filesCount=6
+  • identified module  dep=@tailwindcss/node from=node_modules/@tailwindcss/node to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/node filesCount=8
+  • identified module  dep=@tailwindcss/oxide from=node_modules/@tailwindcss/oxide to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/oxide filesCount=3
+  • identified module  dep=@tailwindcss/oxide-darwin-arm64 from=node_modules/@tailwindcss/oxide-darwin-arm64 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/oxide-darwin-arm64 filesCount=3
+  • identified module  dep=@tailwindcss/oxide-wasm32-wasi from=node_modules/@tailwindcss/oxide-wasm32-wasi to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/oxide-wasm32-wasi filesCount=6
+  • identified module  dep=@tailwindcss/vite from=node_modules/@tailwindcss/vite to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/vite filesCount=4
+  • identified module  dep=@tybys/wasm-util from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@tybys/wasm-util filesCount=37
+  • identified module  dep=@types/emscripten from=node_modules/@types/emscripten to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@types/emscripten filesCount=2
+  • identified module  dep=@types/node from=node_modules/@types/node to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@types/node filesCount=2
+  • identified module  dep=@types/retry from=node_modules/@types/retry to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@types/retry filesCount=2
+  • identified module  dep=@types/sql.js from=node_modules/@types/sql.js to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@types/sql.js filesCount=2
+  • identified module  dep=@vitejs/plugin-react from=node_modules/@vitejs/plugin-react to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/@vitejs/plugin-react filesCount=5
+  • identified module  dep=accepts from=node_modules/accepts to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/accepts filesCount=4
+  • identified module  dep=adler-32 from=node_modules/adler-32 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/adler-32 filesCount=5
+  • identified module  dep=agent-base from=node_modules/agent-base to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/agent-base filesCount=8
+  • identified module  dep=array-flatten from=node_modules/array-flatten to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/array-flatten filesCount=3
+  • identified module  dep=aws-ssl-profiles from=node_modules/aws-ssl-profiles to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/aws-ssl-profiles filesCount=6
+  • identified module  dep=base64-js from=node_modules/base64-js to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/base64-js filesCount=4
+  • identified module  dep=bignumber.js from=node_modules/bignumber.js to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/bignumber.js filesCount=6
+  • identified module  dep=body-parser from=node_modules/body-parser to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/body-parser filesCount=9
+  • identified module  dep=buffer-equal-constant-time from=node_modules/buffer-equal-constant-time to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/buffer-equal-constant-time filesCount=4
+  • identified module  dep=bytes from=node_modules/bytes to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/bytes filesCount=4
+  • identified module  dep=call-bind-apply-helpers from=node_modules/call-bind-apply-helpers to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/call-bind-apply-helpers filesCount=10
+  • identified module  dep=call-bound from=node_modules/call-bound to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/call-bound filesCount=5
+  • identified module  dep=cfb from=node_modules/cfb to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/cfb filesCount=10
+  • identified module  dep=codepage from=node_modules/codepage to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/codepage filesCount=153
+  • identified module  dep=content-disposition from=node_modules/content-disposition to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/content-disposition filesCount=4
+  • identified module  dep=content-type from=node_modules/content-type to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/content-type filesCount=4
+  • identified module  dep=cookie from=node_modules/cookie to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/cookie filesCount=4
+  • identified module  dep=cookie-signature from=node_modules/cookie-signature to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/cookie-signature filesCount=3
+  • identified module  dep=crc-32 from=node_modules/crc-32 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/crc-32 filesCount=7
+  • identified module  dep=data-uri-to-buffer from=node_modules/data-uri-to-buffer to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/data-uri-to-buffer filesCount=4
+  • identified module  dep=debug from=node_modules/debug to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/debug filesCount=10
+  • identified module  dep=ms from=node_modules/ms to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/debug/node_modules/ms filesCount=3
+  • identified module  dep=depd from=node_modules/depd to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/depd filesCount=5
+  • identified module  dep=destroy from=node_modules/destroy to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/destroy filesCount=3
+  • identified module  dep=detect-libc from=node_modules/detect-libc to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/detect-libc filesCount=6
+  • identified module  dep=dotenv from=node_modules/dotenv to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/dotenv filesCount=10
+  • identified module  dep=dunder-proto from=node_modules/dunder-proto to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/dunder-proto filesCount=6
+  • identified module  dep=ecdsa-sig-formatter from=node_modules/ecdsa-sig-formatter to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/ecdsa-sig-formatter filesCount=5
+  • identified module  dep=ee-first from=node_modules/ee-first to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/ee-first filesCount=3
+  • identified module  dep=encodeurl from=node_modules/encodeurl to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/encodeurl filesCount=3
+  • identified module  dep=enhanced-resolve from=node_modules/enhanced-resolve to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/enhanced-resolve filesCount=60
+  • identified module  dep=es-define-property from=node_modules/es-define-property to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/es-define-property filesCount=5
+  • identified module  dep=es-errors from=node_modules/es-errors to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/es-errors filesCount=10
+  • identified module  dep=es-object-atoms from=node_modules/es-object-atoms to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/es-object-atoms filesCount=7
+  • identified module  dep=escape-html from=node_modules/escape-html to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/escape-html filesCount=3
+  • identified module  dep=etag from=node_modules/etag to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/etag filesCount=4
+  • identified module  dep=express from=node_modules/express to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/express filesCount=15
+  • identified module  dep=extend from=node_modules/extend to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/extend filesCount=6
+  • identified module  dep=fdir from=node_modules/fdir to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/fdir filesCount=6
+  • identified module  dep=fetch-blob from=node_modules/fetch-blob to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/fetch-blob filesCount=6
+  • identified module  dep=finalhandler from=node_modules/finalhandler to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/finalhandler filesCount=5
+  • identified module  dep=formdata-polyfill from=node_modules/formdata-polyfill to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/formdata-polyfill filesCount=6
+  • identified module  dep=forwarded from=node_modules/forwarded to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/forwarded filesCount=4
+  • identified module  dep=frac from=node_modules/frac to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/frac filesCount=9
+  • identified module  dep=framer-motion from=node_modules/framer-motion to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/framer-motion filesCount=373
+  • identified module  dep=tslib from=node_modules/tslib to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/framer-motion/node_modules/tslib filesCount=11
+  • identified module  dep=fresh from=node_modules/fresh to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/fresh filesCount=4
+  • identified module  dep=fsevents from=node_modules/fsevents to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/fsevents filesCount=4
+  • identified module  dep=function-bind from=node_modules/function-bind to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/function-bind filesCount=5
+  • identified module  dep=gaxios from=node_modules/gaxios to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/gaxios filesCount=55
+  • identified module  dep=gcp-metadata from=node_modules/gcp-metadata to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/gcp-metadata filesCount=6
+  • identified module  dep=generate-function from=node_modules/generate-function to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/generate-function filesCount=5
+  • identified module  dep=get-intrinsic from=node_modules/get-intrinsic to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/get-intrinsic filesCount=4
+  • identified module  dep=get-proto from=node_modules/get-proto to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/get-proto filesCount=7
+  • identified module  dep=google-auth-library from=node_modules/google-auth-library to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/google-auth-library filesCount=49
+  • identified module  dep=google-logging-utils from=node_modules/google-logging-utils to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/google-logging-utils filesCount=10
+  • identified module  dep=gopd from=node_modules/gopd to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/gopd filesCount=5
+  • identified module  dep=graceful-fs from=node_modules/graceful-fs to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/graceful-fs filesCount=6
+  • identified module  dep=has-symbols from=node_modules/has-symbols to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/has-symbols filesCount=6
+  • identified module  dep=hasown from=node_modules/hasown to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/hasown filesCount=6
+  • identified module  dep=http-errors from=node_modules/http-errors to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/http-errors filesCount=4
+  • identified module  dep=https-proxy-agent from=node_modules/https-proxy-agent to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/https-proxy-agent filesCount=8
+  • identified module  dep=debug from=node_modules/sumchecker/node_modules/debug to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/https-proxy-agent/node_modules/debug filesCount=6
+  • identified module  dep=iconv-lite from=node_modules/iconv-lite to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/iconv-lite filesCount=23
+  • identified module  dep=inherits from=node_modules/inherits to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/inherits filesCount=4
+  • identified module  dep=ipaddr.js from=node_modules/ipaddr.js to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/ipaddr.js filesCount=4
+  • identified module  dep=is-property from=node_modules/is-property to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/is-property filesCount=3
+  • identified module  dep=jiti from=node_modules/jiti to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/jiti filesCount=14
+  • identified module  dep=json-bigint from=node_modules/json-bigint to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/json-bigint filesCount=5
+  • identified module  dep=jwa from=node_modules/jwa to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/jwa filesCount=4
+  • identified module  dep=jws from=node_modules/jws to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/jws filesCount=8
+  • identified module  dep=lightningcss from=node_modules/lightningcss to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/lightningcss filesCount=10
+  • identified module  dep=lightningcss-darwin-arm64 from=node_modules/lightningcss-darwin-arm64 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/lightningcss-darwin-arm64 filesCount=3
+  • identified module  dep=long from=node_modules/long to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/long filesCount=5
+  • identified module  dep=lru.min from=node_modules/lru.min to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/lru.min filesCount=5
+  • identified module  dep=lucide-react from=node_modules/lucide-react to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/lucide-react filesCount=3760
+  • identified module  dep=magic-string from=node_modules/magic-string to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/magic-string filesCount=4
+  • identified module  dep=math-intrinsics from=node_modules/math-intrinsics to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/math-intrinsics filesCount=18
+  • identified module  dep=media-typer from=node_modules/media-typer to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/media-typer filesCount=4
+  • identified module  dep=merge-descriptors from=node_modules/merge-descriptors to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/merge-descriptors filesCount=4
+  • identified module  dep=methods from=node_modules/methods to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/methods filesCount=4
+  • identified module  dep=mime from=node_modules/mime to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/mime filesCount=7
+  • identified module  dep=mime-db from=node_modules/mime-db to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/mime-db filesCount=5
+  • identified module  dep=mime-types from=node_modules/mime-types to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/mime-types filesCount=4
+  • identified module  dep=motion from=node_modules/motion to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/motion filesCount=22
+  • identified module  dep=tslib from=node_modules/tslib to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/motion/node_modules/tslib filesCount=11
+  • identified module  dep=motion-dom from=node_modules/motion-dom to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/motion-dom filesCount=450
+  • identified module  dep=motion-utils from=node_modules/motion-utils to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/motion-utils filesCount=66
+  • identified module  dep=ms from=node_modules/sumchecker/node_modules/ms to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/ms filesCount=3
+  • identified module  dep=mysql2 from=node_modules/mysql2 to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/mysql2 filesCount=110
+  • identified module  dep=iconv-lite from=node_modules/mysql2/node_modules/iconv-lite to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/mysql2/node_modules/iconv-lite filesCount=24
+  • identified module  dep=nanoid from=node_modules/nanoid to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/nanoid filesCount=22
+  • identified module  dep=negotiator from=node_modules/negotiator to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/negotiator filesCount=8
+  • identified module  dep=node-domexception from=node_modules/node-domexception to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/node-domexception filesCount=41
+  • identified module  dep=node-fetch from=node_modules/node-fetch to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/node-fetch filesCount=15
+  • identified module  dep=object-inspect from=node_modules/object-inspect to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/object-inspect filesCount=7
+  • identified module  dep=on-finished from=node_modules/on-finished to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/on-finished filesCount=3
+  • identified module  dep=p-retry from=node_modules/p-retry to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/p-retry filesCount=3
+  • identified module  dep=parseurl from=node_modules/parseurl to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/parseurl filesCount=4
+  • identified module  dep=path-to-regexp from=node_modules/path-to-regexp to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/path-to-regexp filesCount=3
+  • identified module  dep=picocolors from=node_modules/picocolors to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/picocolors filesCount=4
+  • identified module  dep=picomatch from=node_modules/picomatch to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/picomatch filesCount=9
+  • identified module  dep=postcss from=node_modules/postcss to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/postcss filesCount=32
+  • identified module  dep=protobufjs from=node_modules/protobufjs to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/protobufjs filesCount=74
+  • identified module  dep=proxy-addr from=node_modules/proxy-addr to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/proxy-addr filesCount=4
+  • identified module  dep=qs from=node_modules/qs to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/qs filesCount=9
+  • identified module  dep=range-parser from=node_modules/range-parser to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/range-parser filesCount=4
+  • identified module  dep=raw-body from=node_modules/raw-body to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/raw-body filesCount=3
+  • identified module  dep=react from=node_modules/react to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/react filesCount=26
+  • identified module  dep=react-dom from=node_modules/react-dom to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/react-dom filesCount=42
+  • identified module  dep=retry from=node_modules/retry to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/retry filesCount=5
+  • identified module  dep=rolldown from=node_modules/rolldown to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/rolldown filesCount=49
+  • identified module  dep=safe-buffer from=node_modules/safe-buffer to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/safe-buffer filesCount=3
+  • identified module  dep=safer-buffer from=node_modules/safer-buffer to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/safer-buffer filesCount=6
+  • identified module  dep=scheduler from=node_modules/scheduler to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/scheduler filesCount=14
+  • identified module  dep=send from=node_modules/send to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/send filesCount=5
+  • identified module  dep=serve-static from=node_modules/serve-static to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/serve-static filesCount=4
+  • identified module  dep=setprototypeof from=node_modules/setprototypeof to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/setprototypeof filesCount=3
+  • identified module  dep=side-channel from=node_modules/side-channel to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel filesCount=6
+  • identified module  dep=side-channel-list from=node_modules/side-channel-list to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel-list filesCount=6
+  • identified module  dep=side-channel-map from=node_modules/side-channel-map to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel-map filesCount=6
+  • identified module  dep=side-channel-weakmap from=node_modules/side-channel-weakmap to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel-weakmap filesCount=6
+  • identified module  dep=source-map-js from=node_modules/source-map-js to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/source-map-js filesCount=13
+  • identified module  dep=sql-escaper from=node_modules/sql-escaper to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/sql-escaper filesCount=4
+  • identified module  dep=sql.js from=node_modules/sql.js to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/sql.js filesCount=33
+  • identified module  dep=ssf from=node_modules/ssf to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/ssf filesCount=5
+  • identified module  dep=statuses from=node_modules/statuses to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/statuses filesCount=5
+  • identified module  dep=tailwindcss from=node_modules/tailwindcss to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/tailwindcss filesCount=26
+  • identified module  dep=tapable from=node_modules/tapable to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/tapable filesCount=20
+  • identified module  dep=tinyglobby from=node_modules/tinyglobby to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/tinyglobby filesCount=6
+  • identified module  dep=toidentifier from=node_modules/toidentifier to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/toidentifier filesCount=4
+  • identified module  dep=tslib from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/tslib filesCount=11
+  • identified module  dep=type-is from=node_modules/type-is to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/type-is filesCount=4
+  • identified module  dep=undici-types from=node_modules/undici-types to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/undici-types filesCount=2
+  • identified module  dep=unpipe from=node_modules/unpipe to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/unpipe filesCount=4
+  • identified module  dep=utils-merge from=node_modules/utils-merge to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/utils-merge filesCount=3
+  • identified module  dep=vary from=node_modules/vary to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/vary filesCount=4
+  • identified module  dep=vite from=node_modules/vite to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/vite filesCount=20
+  • identified module  dep=web-streams-polyfill from=node_modules/web-streams-polyfill to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/web-streams-polyfill filesCount=38
+  • identified module  dep=wmf from=node_modules/wmf to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/wmf filesCount=6
+  • identified module  dep=word from=node_modules/word to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/word filesCount=4
+  • identified module  dep=ws from=node_modules/ws to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/ws filesCount=18
+  • identified module  dep=xlsx from=node_modules/xlsx to=dist-electron/mac-universal-x64-temp/Electron.app/Contents/Resources/app/node_modules/xlsx filesCount=23
+  • not packed into asar archive  file=node_modules/@rolldown/binding-darwin-arm64/rolldown-binding.darwin-arm64.node reason=contains executable code
+  • not packed into asar archive  file=node_modules/@tailwindcss/oxide-darwin-arm64/tailwindcss-oxide.darwin-arm64.node reason=contains executable code
+  • not packed into asar archive  file=node_modules/fsevents/fsevents.node reason=contains executable code
+  • not packed into asar archive  file=node_modules/lightningcss-darwin-arm64/lightningcss.darwin-arm64.node reason=contains executable code
+  • no event listeners found  event=beforePack
+  • executing @electron/rebuild  electronVersion=41.10.7 arch=arm64 buildFromSource=false workspaceRoot=/Users/runner/work/DiscBase-Studio/DiscBase-Studio projectDir=./ appDir=./
+  • installing native dependencies  arch=arm64
+  • completed installing native dependencies
+  • packaging       platform=darwin arch=arm64 electron=41.10.7 appOutDir=dist-electron/mac-universal-arm64-temp
+  • no custom electronDist provided, unpacking default Electron distribution
+  • downloaded      label=electron progress=100%
+  • downloaded electron zip extracted successfully  output=/Users/runner/work/DiscBase-Studio/DiscBase-Studio/dist-electron/mac-universal-arm64-temp
+  • no event listeners found  event=afterExtract
+  • searching for node modules  pm=npm searchDir=/Users/runner/work/DiscBase-Studio/DiscBase-Studio
+  • `npm list` returned non-zero exit code, but it MIGHT be expected (https://github.com/npm/npm/issues/17624). Check stderr for details.
+  • note: there was node module collector output on stderr  stderr=npm error code ELSPROBLEMS
+npm error extraneous: @electron-internal/extract-zip@1.0.11 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron-internal/extract-zip
+npm error extraneous: @electron/asar@3.4.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar
+npm error extraneous: @electron/fuses@1.8.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/fuses
+npm error extraneous: @electron/get@5.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/get
+npm error extraneous: @electron/notarize@2.5.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize
+npm error extraneous: @electron/osx-sign@1.3.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign
+npm error extraneous: @electron/rebuild@4.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/rebuild
+npm error extraneous: @electron/universal@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal
+npm error extraneous: @isaacs/fs-minipass@4.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@isaacs/fs-minipass
+npm error extraneous: @malept/cross-spawn-promise@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/cross-spawn-promise
+npm error extraneous: @malept/flatpak-bundler@0.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler
+npm error extraneous: @noble/hashes@1.8.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@noble/hashes
+npm error extraneous: @peculiar/asn1-schema@2.11.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/asn1-schema
+npm error extraneous: @peculiar/json-schema@1.1.12 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/json-schema
+npm error extraneous: @peculiar/utils@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/utils
+npm error extraneous: @peculiar/webcrypto@1.7.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@peculiar/webcrypto
+npm error extraneous: @sindresorhus/is@4.6.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@sindresorhus/is
+npm error extraneous: @szmarczak/http-timer@4.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@szmarczak/http-timer
+npm error extraneous: @types/cacheable-request@6.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/cacheable-request
+npm error extraneous: @types/debug@4.1.13 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/debug
+npm error extraneous: @types/fs-extra@9.0.13 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/fs-extra
+npm error extraneous: @types/http-cache-semantics@4.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/http-cache-semantics
+npm error extraneous: @types/keyv@3.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/keyv
+npm error extraneous: @types/ms@2.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/ms
+npm error extraneous: @types/responselike@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@types/responselike
+npm error extraneous: @xmldom/xmldom@0.8.15 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@xmldom/xmldom
+npm error extraneous: abbrev@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/abbrev
+npm error extraneous: ajv@8.20.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ajv
+npm error extraneous: ansi-regex@5.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ansi-regex
+npm error extraneous: ansi-styles@4.3.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ansi-styles
+npm error extraneous: app-builder-lib@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib
+npm error extraneous: argparse@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/argparse
+npm error extraneous: asn1js@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/asn1js
+npm error extraneous: async-exit-hook@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/async-exit-hook
+npm error extraneous: async@3.2.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/async
+npm error extraneous: asynckit@0.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/asynckit
+npm error extraneous: at-least-node@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/at-least-node
+npm error extraneous: aws4@1.13.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/aws4
+npm error extraneous: balanced-match@4.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/balanced-match
+npm error extraneous: bluebird@3.7.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/bluebird
+npm error extraneous: boolean@3.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/boolean
+npm error extraneous: brace-expansion@5.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/brace-expansion
+npm error extraneous: buffer-from@1.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/buffer-from
+npm error extraneous: builder-util-runtime@9.7.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util-runtime
+npm error extraneous: builder-util@26.16.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util
+npm error extraneous: bytestreamjs@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/bytestreamjs
+npm error extraneous: cacheable-lookup@5.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cacheable-lookup
+npm error extraneous: cacheable-request@7.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cacheable-request
+npm error extraneous: chalk@4.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/chalk
+npm error extraneous: chownr@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/chownr
+npm error extraneous: chromium-pickle-js@0.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/chromium-pickle-js
+npm error extraneous: ci-info@4.5.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ci-info
+npm error extraneous: cliui@8.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cliui
+npm error extraneous: clone-response@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/clone-response
+npm error extraneous: color-convert@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/color-convert
+npm error extraneous: color-name@1.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/color-name
+npm error extraneous: combined-stream@1.0.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/combined-stream
+npm error extraneous: commander@5.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/commander
+npm error extraneous: compare-version@0.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/compare-version
+npm error extraneous: concat-map@0.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/concat-map
+npm error extraneous: core-util-is@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/core-util-is
+npm error extraneous: cross-spawn@7.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cross-spawn
+npm error extraneous: decompress-response@6.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/decompress-response
+npm error extraneous: defer-to-connect@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/defer-to-connect
+npm error extraneous: define-data-property@1.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/define-data-property
+npm error extraneous: define-properties@1.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/define-properties
+npm error extraneous: delayed-stream@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/delayed-stream
+npm error extraneous: detect-node@2.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/detect-node
+npm error extraneous: dir-compare@4.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare
+npm error extraneous: dmg-builder@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dmg-builder
+npm error extraneous: dotenv-expand@11.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dotenv-expand
+npm error extraneous: duplexer2@0.1.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/duplexer2
+npm error extraneous: ejs@3.1.10 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/ejs
+npm error extraneous: electron-builder@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron-builder
+npm error extraneous: electron-publish@26.18.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron-publish
+npm error extraneous: electron@41.10.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron
+npm error extraneous: emoji-regex@8.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/emoji-regex
+npm error extraneous: end-of-stream@1.4.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/end-of-stream
+npm error extraneous: env-paths@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/env-paths
+npm error extraneous: err-code@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/err-code
+npm error extraneous: es-set-tostringtag@2.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/es-set-tostringtag
+npm error extraneous: es6-error@4.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/es6-error
+npm error extraneous: escape-string-regexp@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/escape-string-regexp
+npm error extraneous: exponential-backoff@3.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/exponential-backoff
+npm error extraneous: fast-deep-equal@3.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fast-deep-equal
+npm error extraneous: fast-uri@3.1.9 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fast-uri
+npm error extraneous: filelist@1.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist
+npm error extraneous: form-data@4.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/form-data
+npm error extraneous: fs-extra@10.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fs-extra
+npm error extraneous: fs.realpath@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/fs.realpath
+npm error extraneous: get-caller-file@2.0.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/get-caller-file
+npm error extraneous: get-stream@5.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/get-stream
+npm error extraneous: glob@7.2.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob
+npm error extraneous: global-agent@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/global-agent
+npm error extraneous: globalthis@1.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/globalthis
+npm error extraneous: got@11.8.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/got
+npm error extraneous: has-flag@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/has-flag
+npm error extraneous: has-property-descriptors@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/has-property-descriptors
+npm error extraneous: has-tostringtag@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/has-tostringtag
+npm error extraneous: hosted-git-info@4.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/hosted-git-info
+npm error extraneous: http-cache-semantics@4.3.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-cache-semantics
+npm error extraneous: http-proxy-agent@7.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-proxy-agent
+npm error extraneous: http2-wrapper@1.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http2-wrapper
+npm error extraneous: inflight@1.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/inflight
+npm error extraneous: is-fullwidth-code-point@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/is-fullwidth-code-point
+npm error extraneous: isarray@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/isarray
+npm error extraneous: isbinaryfile@5.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/isbinaryfile
+npm error extraneous: isexe@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/isexe
+npm error extraneous: jake@10.9.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/jake
+npm error extraneous: js-yaml@4.3.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/js-yaml
+npm error extraneous: json-buffer@3.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json-buffer
+npm error extraneous: json-schema-traverse@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json-schema-traverse
+npm error extraneous: json-stringify-safe@5.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json-stringify-safe
+npm error extraneous: json5@2.2.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/json5
+npm error extraneous: jsonfile@6.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/jsonfile
+npm error extraneous: keyv@4.5.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/keyv
+npm error extraneous: lazy-val@1.0.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lazy-val
+npm error extraneous: lodash@4.18.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lodash
+npm error extraneous: lowercase-keys@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lowercase-keys
+npm error extraneous: lru-cache@6.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/lru-cache
+npm error extraneous: matcher@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/matcher
+npm error extraneous: mimic-response@1.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/mimic-response
+npm error extraneous: minimatch@10.2.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minimatch
+npm error extraneous: minimist@1.2.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minimist
+npm error extraneous: minipass@7.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minipass
+npm error extraneous: minizlib@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/minizlib
+npm error extraneous: node-abi@4.43.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-abi
+npm error extraneous: node-api-version@0.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-api-version
+npm error extraneous: node-gyp@12.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp
+npm error extraneous: node-int64@0.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-int64
+npm error extraneous: nopt@9.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/nopt
+npm error extraneous: normalize-url@6.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/normalize-url
+npm error extraneous: object-keys@1.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/object-keys
+npm error extraneous: once@1.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/once
+npm error extraneous: p-cancelable@2.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/p-cancelable
+npm error extraneous: p-limit@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/p-limit
+npm error extraneous: path-is-absolute@1.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/path-is-absolute
+npm error extraneous: path-key@3.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/path-key
+npm error extraneous: pe-library@0.4.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pe-library
+npm error extraneous: pkijs@3.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pkijs
+npm error extraneous: plist@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/plist
+npm error extraneous: proc-log@6.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/proc-log
+npm error extraneous: process-nextick-args@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/process-nextick-args
+npm error extraneous: progress@2.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/progress
+npm error extraneous: promise-retry@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/promise-retry
+npm error extraneous: proper-lockfile@4.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/proper-lockfile
+npm error extraneous: pump@3.0.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pump
+npm error extraneous: pvtsutils@1.3.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pvtsutils
+npm error extraneous: pvutils@1.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pvutils
+npm error extraneous: quick-lru@5.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/quick-lru
+npm error extraneous: read-binary-file-arch@1.0.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/read-binary-file-arch
+npm error extraneous: readable-stream@2.3.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/readable-stream
+npm error extraneous: require-directory@2.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/require-directory
+npm error extraneous: require-from-string@2.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/require-from-string
+npm error extraneous: resedit@1.7.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/resedit
+npm error extraneous: resolve-alpn@1.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/resolve-alpn
+npm error extraneous: responselike@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/responselike
+npm error extraneous: roarr@2.15.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/roarr
+npm error extraneous: sanitize-filename@1.6.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sanitize-filename
+npm error extraneous: sax@1.8.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sax
+npm error extraneous: semver-compare@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/semver-compare
+npm error extraneous: semver@7.8.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/semver
+npm error extraneous: serialize-error@7.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/serialize-error
+npm error extraneous: shebang-command@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/shebang-command
+npm error extraneous: shebang-regex@3.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/shebang-regex
+npm error extraneous: signal-exit@3.0.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/signal-exit
+npm error extraneous: simple-update-notifier@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/simple-update-notifier
+npm error extraneous: source-map-support@0.5.21 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/source-map-support
+npm error extraneous: source-map@0.6.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/source-map
+npm error extraneous: sprintf-js@1.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sprintf-js
+npm error extraneous: stat-mode@1.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/stat-mode
+npm error extraneous: string_decoder@1.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/string_decoder
+npm error extraneous: string-width@4.2.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/string-width
+npm error extraneous: strip-ansi@6.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/strip-ansi
+npm error extraneous: sumchecker@3.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sumchecker
+npm error extraneous: supports-color@7.2.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/supports-color
+npm error extraneous: tar@7.5.24 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tar
+npm error extraneous: temp-file@3.4.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/temp-file
+npm error extraneous: tiny-async-pool@1.3.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tiny-async-pool
+npm error extraneous: tmp-promise@3.0.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tmp-promise
+npm error extraneous: tmp@0.2.7 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tmp
+npm error extraneous: truncate-utf8-bytes@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/truncate-utf8-bytes
+npm error extraneous: type-fest@0.13.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/type-fest
+npm error extraneous: undici@7.30.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/undici
+npm error extraneous: universalify@2.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/universalify
+npm error extraneous: unzipper@0.12.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/unzipper
+npm error extraneous: utf8-byte-length@1.0.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/utf8-byte-length
+npm error extraneous: util-deprecate@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/util-deprecate
+npm error extraneous: webcrypto-core@1.9.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/webcrypto-core
+npm error extraneous: which@5.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/which
+npm error extraneous: wrap-ansi@7.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/wrap-ansi
+npm error extraneous: wrappy@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/wrappy
+npm error extraneous: xmlbuilder@15.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/xmlbuilder
+npm error extraneous: y18n@5.0.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/y18n
+npm error extraneous: yallist@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yallist
+npm error extraneous: yargs-parser@21.1.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yargs-parser
+npm error extraneous: yargs@17.7.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yargs
+npm error extraneous: yocto-queue@0.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/yocto-queue
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar/node_modules/balanced-match
+npm error extraneous: brace-expansion@1.1.22 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar/node_modules/brace-expansion
+npm error extraneous: minimatch@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/asar/node_modules/minimatch
+npm error extraneous: fs-extra@9.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/fuses/node_modules/fs-extra
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/get/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/get/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize/node_modules/debug
+npm error extraneous: fs-extra@9.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize/node_modules/fs-extra
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/notarize/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign/node_modules/debug
+npm error extraneous: isbinaryfile@4.0.10 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign/node_modules/isbinaryfile
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/osx-sign/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/rebuild/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/rebuild/node_modules/ms
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/balanced-match
+npm error extraneous: brace-expansion@2.1.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/brace-expansion
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/debug
+npm error extraneous: fs-extra@11.4.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/fs-extra
+npm error extraneous: minimatch@9.0.9 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/minimatch
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler/node_modules/debug
+npm error extraneous: fs-extra@9.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler/node_modules/fs-extra
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@malept/flatpak-bundler/node_modules/ms
+npm error extraneous: @electron/get@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/@electron/get
+npm error extraneous: ci-info@4.3.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/ci-info
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/debug
+npm error extraneous: dotenv@16.6.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/dotenv
+npm error missing: electron-builder-squirrel-windows@26.18.0, required by app-builder-lib@26.18.0
+npm error extraneous: env-paths@2.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/env-paths
+npm error extraneous: jsonfile@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/jsonfile
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/ms
+npm error extraneous: semver@7.7.4 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/semver
+npm error extraneous: universalify@0.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/universalify
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util-runtime/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util-runtime/node_modules/ms
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util/node_modules/ms
+npm error extraneous: isexe@2.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cross-spawn/node_modules/isexe
+npm error extraneous: which@2.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/cross-spawn/node_modules/which
+npm error extraneous: mimic-response@3.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/decompress-response/node_modules/mimic-response
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare/node_modules/balanced-match
+npm error extraneous: brace-expansion@1.1.22 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare/node_modules/brace-expansion
+npm error extraneous: minimatch@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dir-compare/node_modules/minimatch
+npm error extraneous: dotenv@16.6.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/dotenv-expand/node_modules/dotenv
+npm error extraneous: mime@2.6.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron-publish/node_modules/mime
+npm error extraneous: @types/node@24.19.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron/node_modules/@types/node
+npm error extraneous: undici-types@7.24.6 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/electron/node_modules/undici-types
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist/node_modules/balanced-match
+npm error extraneous: brace-expansion@2.1.8 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist/node_modules/brace-expansion
+npm error extraneous: minimatch@5.1.9 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/filelist/node_modules/minimatch
+npm error extraneous: balanced-match@1.0.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob/node_modules/balanced-match
+npm error extraneous: brace-expansion@1.1.22 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob/node_modules/brace-expansion
+npm error extraneous: minimatch@3.1.5 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/glob/node_modules/minimatch
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-proxy-agent/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/http-proxy-agent/node_modules/ms
+npm error extraneous: env-paths@2.2.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/env-paths
+npm error extraneous: isexe@4.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/isexe
+npm error extraneous: undici@6.29.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/undici
+npm error extraneous: which@6.0.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/node-gyp/node_modules/which
+npm error extraneous: @noble/hashes@1.8.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/pkijs/node_modules/@noble/hashes
+npm error extraneous: retry@0.12.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/promise-retry/node_modules/retry
+npm error extraneous: retry@0.12.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/proper-lockfile/node_modules/retry
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/read-binary-file-arch/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/read-binary-file-arch/node_modules/ms
+npm error extraneous: safe-buffer@5.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/readable-stream/node_modules/safe-buffer
+npm error extraneous: safe-buffer@5.1.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/string_decoder/node_modules/safe-buffer
+npm error extraneous: debug@4.4.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sumchecker/node_modules/debug
+npm error extraneous: ms@2.1.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/sumchecker/node_modules/ms
+npm error extraneous: yallist@5.0.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tar/node_modules/yallist
+npm error extraneous: semver@5.7.3 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/tiny-async-pool/node_modules/semver
+npm error extraneous: fs-extra@11.3.1 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/unzipper/node_modules/fs-extra
+npm error invalid: esbuild@0.25.12 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/esbuild
+npm error extraneous: fs-extra@8.1.0 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/@electron/get/node_modules/fs-extra
+npm error extraneous: semver@6.3.2 /Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/node_modules/@electron/get/node_modules/semver
+npm error A complete log of this run can be found in: /Users/runner/.npm/_logs/2026-12-17T01_26_10_956Z-debug-0.log
+
+  • node modules collection complete  packageName=discbase-studio depCount=171
+  • collected node modules  pm=npm searchDir=/Users/runner/work/DiscBase-Studio/DiscBase-Studio depCount=171
+  • duplicate dependency references  dependencies=["glob@7.2.3","brace-expansion@1.1.22","chalk@4.1.2","jsonfile@6.2.1","sumchecker@3.0.1","jsonfile@6.2.1","promise-retry@2.0.1","fs-extra@10.1.0","plist@3.1.0","@malept/cross-spawn-promise@2.0.0","node-abi@4.43.0","node-api-version@0.2.1","node-gyp@12.4.0","read-binary-file-arch@1.0.6","@electron/asar@3.4.1","@malept/cross-spawn-promise@2.0.0","dir-compare@4.2.0","jsonfile@6.2.1","brace-expansion@2.1.8","plist@3.1.0","https-proxy-agent@7.0.6","fetch-blob@3.2.0","gaxios@7.3.1","ecdsa-sig-formatter@1.0.11","@types/node@22.20.8","cross-spawn@7.1.2","jsonfile@6.2.1","tmp-promise@3.0.3","@peculiar/utils@2.0.3","asn1js@3.1.0","@peculiar/asn1-schema@2.11.1","@peculiar/json-schema@1.1.12","@peculiar/utils@2.0.3","webcrypto-core@1.9.2","@jridgewell/trace-mapping@0.3.31","lightningcss@1.33.0","@emnapi/wasi-threads@1.2.3","@emnapi/core@1.11.3","@emnapi/runtime@1.11.3","@tybys/wasm-util@0.10.3","vite@8.4.4","@types/keyv@3.1.4","@types/responselike@1.0.3","@types/node@22.20.8","@types/node@22.20.8","@types/node@22.20.8","@types/node@22.20.8","vite@8.4.4","color-convert@2.0.1","@electron/asar@3.4.1","@electron/fuses@1.8.0","debug@4.4.3","jsonfile@4.0.0","global-agent@3.0.0","got@11.8.6","sumchecker@3.0.1","@electron/notarize@2.5.0","@electron/osx-sign@1.3.3","@electron/rebuild@4.2.1","@electron/universal@2.0.3","@malept/flatpak-bundler@0.4.0","@peculiar/webcrypto@1.7.2","@types/fs-extra@9.0.13","ajv@8.20.0","asn1js@3.1.0","builder-util-runtime@9.7.0","builder-util@26.16.0","dmg-builder@26.18.0","dotenv-expand@11.0.7","ejs@3.1.10","electron-publish@26.18.0","fs-extra@10.1.0","hosted-git-info@4.1.0","js-yaml@4.3.3","minimatch@10.2.6","pkijs@3.4.3","plist@3.1.0","proper-lockfile@4.1.2","resedit@1.7.2","tar@7.5.24","temp-file@3.4.0","tiny-async-pool@1.3.0","unzipper@0.12.5","which@5.0.0","pvtsutils@1.3.6","@types/debug@4.1.13","builder-util-runtime@9.7.0","chalk@4.1.2","cross-spawn@7.1.2","fs-extra@10.1.0","http-proxy-agent@7.0.2","js-yaml@4.3.3","sanitize-filename@1.6.5","source-map-support@0.5.21","temp-file@3.4.0","tiny-async-pool@1.3.0","clone-response@1.0.3","get-stream@5.2.0","keyv@4.5.4","responselike@2.0.1","ansi-styles@4.3.0","supports-color@7.2.0","string-width@4.2.3","strip-ansi@6.0.1","wrap-ansi@7.0.0","shebang-command@2.0.0","define-data-property@1.1.4","has-property-descriptors@1.0.2","brace-expansion@1.1.22","p-limit@3.1.0","app-builder-lib@26.18.0","builder-util@26.16.0","fs-extra@10.1.0","js-yaml@4.3.3","readable-stream@2.3.8","jake@10.9.4","app-builder-lib@26.18.0","builder-util-runtime@9.7.0","builder-util@26.16.0","chalk@4.1.2","dmg-builder@26.18.0","fs-extra@10.1.0","simple-update-notifier@2.0.0","yargs@17.7.3","@types/fs-extra@9.0.13","builder-util-runtime@9.7.0","builder-util@26.16.0","chalk@4.1.2","form-data@4.0.7","fs-extra@10.1.0","@electron/get@5.1.1","once@1.4.0","call-bind-apply-helpers@1.0.2","es-object-atoms@1.1.2","hasown@2.0.4","has-tostringtag@1.0.2","mime-types@2.1.35","debug@2.6.9","http-errors@2.0.1","on-finished@2.4.2","qs@6.16.3","http-errors@2.0.1","iconv-lite@0.4.24","type-is@1.6.18","debug@2.6.9","on-finished@2.4.2","call-bind-apply-helpers@1.0.2","get-intrinsic@1.3.0","get-intrinsic@1.3.0","call-bound@1.0.4","get-intrinsic@1.3.0","side-channel-map@1.0.1","debug@2.6.9","http-errors@2.0.1","on-finished@2.4.2","send@0.19.2","mime-types@2.1.35","brace-expansion@2.1.8","combined-stream@1.0.8","es-set-tostringtag@2.1.0","hasown@2.0.4","jsonfile@6.2.1","pump@3.0.4","inflight@1.0.6","brace-expansion@1.1.22","once@1.4.0","matcher@3.0.0","roarr@2.15.4","serialize-error@7.0.1","define-properties@1.2.1","@szmarczak/http-timer@4.0.6","@types/cacheable-request@6.0.3","@types/responselike@1.0.3","cacheable-request@7.0.4","decompress-response@6.0.0","http2-wrapper@1.0.3","responselike@2.0.1","lru-cache@6.0.0","once@1.4.0","filelist@1.0.6","brace-expansion@5.1.5","react-dom@19.3.1","react-dom@19.3.1","@types/node@22.20.8","nopt@9.0.0","tar@7.5.24","asn1js@3.1.0","pvtsutils@1.3.6","end-of-stream@1.4.5","once@1.4.0","string_decoder@1.1.1","globalthis@1.0.4","truncate-utf8-bytes@1.0.2","strip-ansi@6.0.1","@isaacs/fs-minipass@4.0.1","minizlib@3.1.0","fs-extra@10.1.0","duplexer2@0.1.4","jsonfile@6.2.1","@types/node@22.20.8","tinyglobby@0.2.17","@peculiar/asn1-schema@2.11.1","@peculiar/json-schema@1.1.12","@peculiar/utils@2.0.3","asn1js@3.1.0","ansi-styles@4.3.0","string-width@4.2.3","strip-ansi@6.0.1","cliui@8.0.1","string-width@4.2.3"]
+  • identified module  dep=@emnapi/core from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@emnapi/core filesCount=12
+  • identified module  dep=@emnapi/runtime from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@emnapi/runtime filesCount=13
+  • identified module  dep=@emnapi/wasi-threads from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@emnapi/wasi-threads filesCount=12
+  • identified module  dep=@google/genai from=node_modules/@google/genai to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@google/genai filesCount=19
+  • identified module  dep=@jridgewell/gen-mapping from=node_modules/@jridgewell/gen-mapping to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/gen-mapping filesCount=26
+  • identified module  dep=@jridgewell/remapping from=node_modules/@jridgewell/remapping to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/remapping filesCount=31
+  • identified module  dep=@jridgewell/resolve-uri from=node_modules/@jridgewell/resolve-uri to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/resolve-uri filesCount=6
+  • identified module  dep=@jridgewell/sourcemap-codec from=node_modules/@jridgewell/sourcemap-codec to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/sourcemap-codec filesCount=31
+  • identified module  dep=@jridgewell/trace-mapping from=node_modules/@jridgewell/trace-mapping to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@jridgewell/trace-mapping filesCount=51
+  • identified module  dep=@napi-rs/wasm-runtime from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@napi-rs/wasm-runtime filesCount=8
+  • identified module  dep=@oxc-project/types from=node_modules/@oxc-project/types to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@oxc-project/types filesCount=2
+  • identified module  dep=@protobufjs/aspromise from=node_modules/@protobufjs/aspromise to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/aspromise filesCount=3
+  • identified module  dep=@protobufjs/base64 from=node_modules/@protobufjs/base64 to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/base64 filesCount=3
+  • identified module  dep=@protobufjs/codegen from=node_modules/@protobufjs/codegen to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/codegen filesCount=3
+  • identified module  dep=@protobufjs/eventemitter from=node_modules/@protobufjs/eventemitter to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/eventemitter filesCount=3
+  • identified module  dep=@protobufjs/fetch from=node_modules/@protobufjs/fetch to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/fetch filesCount=4
+  • identified module  dep=@protobufjs/float from=node_modules/@protobufjs/float to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/float filesCount=5
+  • identified module  dep=@protobufjs/path from=node_modules/@protobufjs/path to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/path filesCount=3
+  • identified module  dep=@protobufjs/pool from=node_modules/@protobufjs/pool to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/pool filesCount=3
+  • identified module  dep=@protobufjs/utf8 from=node_modules/@protobufjs/utf8 to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@protobufjs/utf8 filesCount=3
+  • identified module  dep=@rolldown/binding-darwin-arm64 from=node_modules/@rolldown/binding-darwin-arm64 to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@rolldown/binding-darwin-arm64 filesCount=2
+  • identified module  dep=@rolldown/pluginutils from=node_modules/@rolldown/pluginutils to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@rolldown/pluginutils filesCount=6
+  • identified module  dep=@tailwindcss/node from=node_modules/@tailwindcss/node to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/node filesCount=8
+  • identified module  dep=@tailwindcss/oxide from=node_modules/@tailwindcss/oxide to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/oxide filesCount=3
+  • identified module  dep=@tailwindcss/oxide-darwin-arm64 from=node_modules/@tailwindcss/oxide-darwin-arm64 to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/oxide-darwin-arm64 filesCount=3
+  • identified module  dep=@tailwindcss/oxide-wasm32-wasi from=node_modules/@tailwindcss/oxide-wasm32-wasi to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/oxide-wasm32-wasi filesCount=6
+  • identified module  dep=@tailwindcss/vite from=node_modules/@tailwindcss/vite to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@tailwindcss/vite filesCount=4
+  • identified module  dep=@tybys/wasm-util from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@tybys/wasm-util filesCount=37
+  • identified module  dep=@types/emscripten from=node_modules/@types/emscripten to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@types/emscripten filesCount=2
+  • identified module  dep=@types/node from=node_modules/@types/node to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@types/node filesCount=2
+  • identified module  dep=@types/retry from=node_modules/@types/retry to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@types/retry filesCount=2
+  • identified module  dep=@types/sql.js from=node_modules/@types/sql.js to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@types/sql.js filesCount=2
+  • identified module  dep=@vitejs/plugin-react from=node_modules/@vitejs/plugin-react to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/@vitejs/plugin-react filesCount=5
+  • identified module  dep=accepts from=node_modules/accepts to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/accepts filesCount=4
+  • identified module  dep=adler-32 from=node_modules/adler-32 to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/adler-32 filesCount=5
+  • identified module  dep=agent-base from=node_modules/agent-base to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/agent-base filesCount=8
+  • identified module  dep=array-flatten from=node_modules/array-flatten to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/array-flatten filesCount=3
+  • identified module  dep=aws-ssl-profiles from=node_modules/aws-ssl-profiles to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/aws-ssl-profiles filesCount=6
+  • identified module  dep=base64-js from=node_modules/base64-js to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/base64-js filesCount=4
+  • identified module  dep=bignumber.js from=node_modules/bignumber.js to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/bignumber.js filesCount=6
+  • identified module  dep=body-parser from=node_modules/body-parser to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/body-parser filesCount=9
+  • identified module  dep=buffer-equal-constant-time from=node_modules/buffer-equal-constant-time to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/buffer-equal-constant-time filesCount=4
+  • identified module  dep=bytes from=node_modules/bytes to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/bytes filesCount=4
+  • identified module  dep=call-bind-apply-helpers from=node_modules/call-bind-apply-helpers to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/call-bind-apply-helpers filesCount=10
+  • identified module  dep=call-bound from=node_modules/call-bound to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/call-bound filesCount=5
+  • identified module  dep=cfb from=node_modules/cfb to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/cfb filesCount=10
+  • identified module  dep=codepage from=node_modules/codepage to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/codepage filesCount=153
+  • identified module  dep=content-disposition from=node_modules/content-disposition to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/content-disposition filesCount=4
+  • identified module  dep=content-type from=node_modules/content-type to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/content-type filesCount=4
+  • identified module  dep=cookie from=node_modules/cookie to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/cookie filesCount=4
+  • identified module  dep=cookie-signature from=node_modules/cookie-signature to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/cookie-signature filesCount=3
+  • identified module  dep=crc-32 from=node_modules/crc-32 to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/crc-32 filesCount=7
+  • identified module  dep=data-uri-to-buffer from=node_modules/data-uri-to-buffer to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/data-uri-to-buffer filesCount=4
+  • identified module  dep=debug from=node_modules/debug to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/debug filesCount=10
+  • identified module  dep=ms from=node_modules/ms to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/debug/node_modules/ms filesCount=3
+  • identified module  dep=depd from=node_modules/depd to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/depd filesCount=5
+  • identified module  dep=destroy from=node_modules/destroy to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/destroy filesCount=3
+  • identified module  dep=detect-libc from=node_modules/detect-libc to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/detect-libc filesCount=6
+  • identified module  dep=dotenv from=node_modules/dotenv to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/dotenv filesCount=10
+  • identified module  dep=dunder-proto from=node_modules/dunder-proto to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/dunder-proto filesCount=6
+  • identified module  dep=ecdsa-sig-formatter from=node_modules/ecdsa-sig-formatter to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/ecdsa-sig-formatter filesCount=5
+  • identified module  dep=ee-first from=node_modules/ee-first to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/ee-first filesCount=3
+  • identified module  dep=encodeurl from=node_modules/encodeurl to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/encodeurl filesCount=3
+  • identified module  dep=enhanced-resolve from=node_modules/enhanced-resolve to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/enhanced-resolve filesCount=60
+  • identified module  dep=es-define-property from=node_modules/es-define-property to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/es-define-property filesCount=5
+  • identified module  dep=es-errors from=node_modules/es-errors to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/es-errors filesCount=10
+  • identified module  dep=es-object-atoms from=node_modules/es-object-atoms to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/es-object-atoms filesCount=7
+  • identified module  dep=escape-html from=node_modules/escape-html to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/escape-html filesCount=3
+  • identified module  dep=etag from=node_modules/etag to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/etag filesCount=4
+  • identified module  dep=express from=node_modules/express to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/express filesCount=15
+  • identified module  dep=extend from=node_modules/extend to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/extend filesCount=6
+  • identified module  dep=fdir from=node_modules/fdir to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/fdir filesCount=6
+  • identified module  dep=fetch-blob from=node_modules/fetch-blob to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/fetch-blob filesCount=6
+  • identified module  dep=finalhandler from=node_modules/finalhandler to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/finalhandler filesCount=5
+  • identified module  dep=formdata-polyfill from=node_modules/formdata-polyfill to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/formdata-polyfill filesCount=6
+  • identified module  dep=forwarded from=node_modules/forwarded to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/forwarded filesCount=4
+  • identified module  dep=frac from=node_modules/frac to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/frac filesCount=9
+  • identified module  dep=framer-motion from=node_modules/framer-motion to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/framer-motion filesCount=373
+  • identified module  dep=tslib from=node_modules/tslib to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/framer-motion/node_modules/tslib filesCount=11
+  • identified module  dep=fresh from=node_modules/fresh to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/fresh filesCount=4
+  • identified module  dep=fsevents from=node_modules/fsevents to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/fsevents filesCount=4
+  • identified module  dep=function-bind from=node_modules/function-bind to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/function-bind filesCount=5
+  • identified module  dep=gaxios from=node_modules/gaxios to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/gaxios filesCount=55
+  • identified module  dep=gcp-metadata from=node_modules/gcp-metadata to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/gcp-metadata filesCount=6
+  • identified module  dep=generate-function from=node_modules/generate-function to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/generate-function filesCount=5
+  • identified module  dep=get-intrinsic from=node_modules/get-intrinsic to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/get-intrinsic filesCount=4
+  • identified module  dep=get-proto from=node_modules/get-proto to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/get-proto filesCount=7
+  • identified module  dep=google-auth-library from=node_modules/google-auth-library to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/google-auth-library filesCount=49
+  • identified module  dep=google-logging-utils from=node_modules/google-logging-utils to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/google-logging-utils filesCount=10
+  • identified module  dep=gopd from=node_modules/gopd to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/gopd filesCount=5
+  • identified module  dep=graceful-fs from=node_modules/graceful-fs to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/graceful-fs filesCount=6
+  • identified module  dep=has-symbols from=node_modules/has-symbols to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/has-symbols filesCount=6
+  • identified module  dep=react-dom from=node_modules/react-dom to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/react-dom filesCount=42
+  • identified module  dep=retry from=node_modules/retry to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/retry filesCount=5
+  • identified module  dep=rolldown from=node_modules/rolldown to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/rolldown filesCount=49
+  • identified module  dep=safe-buffer from=node_modules/safe-buffer to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/safe-buffer filesCount=3
+  • identified module  dep=safer-buffer from=node_modules/safer-buffer to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/safer-buffer filesCount=6
+  • identified module  dep=scheduler from=node_modules/scheduler to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/scheduler filesCount=14
+  • identified module  dep=send from=node_modules/send to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/send filesCount=5
+  • identified module  dep=serve-static from=node_modules/serve-static to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/serve-static filesCount=4
+  • identified module  dep=setprototypeof from=node_modules/setprototypeof to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/setprototypeof filesCount=3
+  • identified module  dep=side-channel from=node_modules/side-channel to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel filesCount=6
+  • identified module  dep=side-channel-list from=node_modules/side-channel-list to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel-list filesCount=6
+  • identified module  dep=side-channel-map from=node_modules/side-channel-map to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel-map filesCount=6
+  • identified module  dep=side-channel-weakmap from=node_modules/side-channel-weakmap to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/side-channel-weakmap filesCount=6
+  • identified module  dep=source-map-js from=node_modules/source-map-js to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/source-map-js filesCount=13
+  • identified module  dep=sql-escaper from=node_modules/sql-escaper to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/sql-escaper filesCount=4
+  • identified module  dep=sql.js from=node_modules/sql.js to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/sql.js filesCount=33
+  • identified module  dep=ssf from=node_modules/ssf to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/ssf filesCount=5
+  • identified module  dep=statuses from=node_modules/statuses to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/statuses filesCount=5
+  • identified module  dep=tailwindcss from=node_modules/tailwindcss to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/tailwindcss filesCount=26
+  • identified module  dep=tapable from=node_modules/tapable to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/tapable filesCount=20
+  • identified module  dep=tinyglobby from=node_modules/tinyglobby to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/tinyglobby filesCount=6
+  • identified module  dep=toidentifier from=node_modules/toidentifier to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/toidentifier filesCount=4
+  • identified module  dep=tslib from=node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/tslib filesCount=11
+  • identified module  dep=type-is from=node_modules/type-is to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/type-is filesCount=4
+  • identified module  dep=undici-types from=node_modules/undici-types to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/undici-types filesCount=2
+  • identified module  dep=unpipe from=node_modules/unpipe to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/unpipe filesCount=4
+  • identified module  dep=utils-merge from=node_modules/utils-merge to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/utils-merge filesCount=3
+  • identified module  dep=vary from=node_modules/vary to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/vary filesCount=4
+  • identified module  dep=vite from=node_modules/vite to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/vite filesCount=20
+  • identified module  dep=web-streams-polyfill from=node_modules/web-streams-polyfill to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/web-streams-polyfill filesCount=38
+  • identified module  dep=wmf from=node_modules/wmf to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/wmf filesCount=6
+  • identified module  dep=word from=node_modules/word to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/word filesCount=4
+  • identified module  dep=ws from=node_modules/ws to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/ws filesCount=18
+  • identified module  dep=xlsx from=node_modules/xlsx to=dist-electron/mac-universal-arm64-temp/Electron.app/Contents/Resources/app/node_modules/xlsx filesCount=23
+  • not packed into asar archive  file=node_modules/@rolldown/binding-darwin-arm64/rolldown-binding.darwin-arm64.node reason=contains executable code
+  • not packed into asar archive  file=node_modules/@tailwindcss/oxide-darwin-arm64/tailwindcss-oxide.darwin-arm64.node reason=contains executable code
+  • not packed into asar archive  file=node_modules/fsevents/fsevents.node reason=contains executable code
+  • not packed into asar archive  file=node_modules/lightningcss-darwin-arm64/lightningcss.darwin-arm64.node reason=contains executable code
+  • packaging       platform=darwin arch=universal electron=41.10.7 appOutDir=dist-electron/mac-universal
+  ⨯ Detected file "Contents/Resources/app.asar.unpacked/node_modules/@rolldown/binding-darwin-arm64/rolldown-binding.darwin-arm64.node" that's the same in both x64 and arm64 builds and not covered by the x64ArchFiles rule: "undefined"  failedTask=build stackTrace=Error: Detected file "Contents/Resources/app.asar.unpacked/node_modules/@rolldown/binding-darwin-arm64/rolldown-binding.darwin-arm64.node" that's the same in both x64 and arm64 builds and not covered by the x64ArchFiles rule: "undefined"
+    at makeUniversalApp (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/@electron/universal/src/index.ts:181:17)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at MacPackager.doUniversalPack (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/src/macPackager.ts:252:7)
+    at MacPackager.packMacTargets (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/src/macPackager.ts:370:7)
+    at MacPackager.pack (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/src/macPackager.ts:304:7)
+    at Packager.doBuild (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/src/packager.ts:539:11)
+    at executeFinally (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util/src/promise.ts:12:14)
+    at Packager.build (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/app-builder-lib/src/packager.ts:459:31)
+    at executeFinally (/Users/runner/work/DiscBase-Studio/DiscBase-Studio/node_modules/builder-util/src/promise.ts:12:14)
+Error: Process completed with exit code 1.

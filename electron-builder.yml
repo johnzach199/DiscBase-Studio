@@ -3,6 +3,7 @@ productName: DiscBase Studio
 copyright: Copyright © 2026 DiscBase Studio
 icon: build-resources/icon.png
 publish: null
+npmRebuild: false
 asarUnpack:
   - dist/**/*
   - dist-server/sql-wasm.wasm
@@ -10,7 +11,6 @@ asarUnpack:
   - server/schema.sqlite.sql
   - server/sql-wasm.wasm
   - build-resources/**/*
-  - '**/*.node'
 directories:
   output: dist-electron
   buildResources: build-resources
@@ -25,6 +25,8 @@ files:
   - build-resources/icon.ico
   - build-resources/icons/**/*
   - package.json
+  - '!node_modules'
+  - '!**/node_modules/**/*'
 extraMetadata:
   main: electron/main.cjs
 afterPack: electron/afterPack.cjs

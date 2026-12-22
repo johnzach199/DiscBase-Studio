@@ -105,10 +105,26 @@ export interface DbStatus {
   port?: number;
   database?: string;
   sqlitePath?: string;
+  sqliteAlbumCount?: number;
+  sqliteSongCount?: number;
   error?: string;
   albumCount: number;
   songCount: number;
   autoConnect: boolean;
+}
+
+export interface AdditiveSyncResult {
+  imported: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  totalLocal: number;
+  errors: Array<{
+    album_title: string;
+    catalog_number: string;
+    error: string;
+  }>;
 }
 
 export interface ValidationResult {

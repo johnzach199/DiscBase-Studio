@@ -765,6 +765,7 @@ const HEADER_LABELS = [
   { key: 'producer', patterns: [/Παραγωγ[όο]ς\s*:/i, /Producer\s*:/i] },
   { key: 'production_company', patterns: [/Παραγωγ[ήη]\s*:/i] },
   { key: 'print_design', patterns: [/Μακ[έε]τα[-\s/]*Εκτ[ύυ]πωση\s*:/i, /Μακ[έε]τα[-\s/]*Διαχωρισμο[ίι]\s*:/i] },
+  { key: 'notes', patterns: [/Σημει[ώω]σεις\s*[ΆΑ]λμπουμ\s*:/i, /Album\s*Notes\s*:/i] },
 ];
 
 function isSongHeaderRow(normalizedCells: string[]): boolean {
@@ -907,6 +908,7 @@ export function parseSpreadsheetRows(rows: unknown[][], defaultDiscNumber = 1): 
     if (extracted.album_title) album.album_title = extracted.album_title;
     if (extracted.physical_product_web_link) album.physical_product_web_link = extracted.physical_product_web_link;
     if (extracted.cd_digital_playlist_link) album.cd_digital_playlist_link = extracted.cd_digital_playlist_link;
+    if (extracted.notes && !album.notes) album.notes = extracted.notes;
   }
 
   if (extraArtistLines.length > 0) {
@@ -1071,6 +1073,16 @@ export function parseSpreadsheetRows(rows: unknown[][], defaultDiscNumber = 1): 
         continue;
       }
 
+      const albumNotesMatch = cell.match(/^(?:Σημει[ώω]σεις\s*[ΆΑ]λμπουμ|Album\s*Notes)\s*:\s*([\s\S]*)$/i);
+      if (albumNotesMatch) {
+        const noteVal = albumNotesMatch[1].trim();
+        if (noteVal) {
+          album.notes = album.notes ? `${album.notes}\n${noteVal}` : noteVal;
+        }
+        inMusiciansSection = false;
+        continue;
+      }
+
       const colonIdx = cell.indexOf(':');
       if (inMusiciansSection && colonIdx > 0) {
         const role = cell.slice(0, colonIdx).trim();
@@ -1130,14 +1142,349 @@ function songsHaveIdenticalTracklist(a: Song[], b: Song[]): boolean {
   return true;
 }
 
+function isCatalogExportHeader(row: unknown[]): boolean {
+  const norm = Array.from(row || [], (c) => normalizeHeader(cleanStr(c)));
+  const hasCatalog = norm.some((h) => h === 'catalog #' || h === 'catalog number');
+  const hasAlbumTitle = norm.some((h) => h === 'album title');
+  const hasNotes = norm.some((h) => h === 'notes');
+  return hasCatalog && hasAlbumTitle && hasNotes;
+}
+
+function buildCatalogJoinKey(catalogNumber: string, albumTitle: string): string {
+  return `${normalizeMatchCode(catalogNumber)}|${normalizeMatchText(albumTitle)}`;
+}
+
+export function buildCatalogExportSheets(albums: Album[]): {
+  catalogRows: Array<Array<string | number | null>>;
+  songRows: Array<Array<string | number | null>>;
+  musicianRows: Array<Array<string | number | null>>;
+} {
+  const catalogRows: Array<Array<string | number | null>> = [
+    [
+      'Catalog #',
+      'Barcode',
+      'Album Title',
+      'Album Artist',
+      'Featured Singers',
+      'Label',
+      'Phonographic Company',
+      'Format',
+      'Category',
+      'CDs',
+      'Tracks',
+      'Full Tracks',
+      'Pot-Pouri',
+      'Album Time',
+      'Total Seconds',
+      'Producer',
+      'Production',
+      'Print / Artwork',
+      'Release Date',
+      'Playlist Link',
+      'Physical Web Link',
+      'Notes',
+      'Created At',
+      'Updated At',
+    ],
+  ];
+
+  const songRows: Array<Array<string | number | null>> = [
+    [
+      'Catalog #',
+      'Album Title',
+      'Album Artist',
+      'CD #',
+      'A/A',
+      'Title GR',
+      'Title EN',
+      'Execution',
+      'Min',
+      'Sec',
+      'Total (s)',
+      'Full Track',
+      'Pot-Pouri',
+      'ISRC Code',
+      'ISWC Code',
+      'Autodia Code',
+      'Composer GR',
+      'Composer EN',
+      'Songwriter GR',
+      'Songwriter EN',
+      'Singer GR',
+      'Singer EN',
+      'AEPI %',
+      'Final AEPI %',
+      'Digital Web Link',
+      'Notes',
+      'Lyrics',
+    ],
+  ];
+
+  const musicianRows: Array<Array<string | number | null>> = [
+    ['Catalog #', 'Album Title', 'Role / Instrument', 'Musician Name', 'Tracks (empty = all)'],
+  ];
+
+  for (const album of albums) {
+    const stats = computeAlbumStats(album.songs);
+    catalogRows.push([
+      album.catalog_number,
+      album.barcode,
+      album.album_title,
+      album.album_artist,
+      album.featured_artists,
+      album.label,
+      album.phonographic_company,
+      album.format,
+      album.album_music_category,
+      stats.discCount,
+      album.songs.length,
+      stats.fullTrackCount,
+      stats.potPouriCount,
+      album.album_time || stats.formattedTime,
+      stats.totalSeconds,
+      album.producer,
+      album.production_company,
+      album.print_design,
+      album.release_date,
+      album.cd_digital_playlist_link,
+      album.physical_product_web_link,
+      album.notes,
+      album.created_at || '',
+      album.updated_at || '',
+    ]);
+
+    for (const s of album.songs) {
+      songRows.push([
+        album.catalog_number,
+        album.album_title,
+        album.album_artist,
+        s.disc_number || 1,
+        s.track_no,
+        s.title_gr,
+        s.title_en,
+        s.execution_type,
+        s.duration_min,
+        s.duration_sec,
+        computeSongSeconds(s.duration_min, s.duration_sec),
+        s.full_track ? 1 : 0,
+        s.pot_pouri ? 1 : 0,
+        s.isrc_code,
+        s.iswc_code,
+        s.autodia_code,
+        s.composer_gr,
+        s.composer_en,
+        s.songwriter_gr,
+        s.songwriter_en,
+        s.singer_gr,
+        s.singer_en,
+        s.aepi_percent,
+        s.final_aepi_percent,
+        s.digital_web_link,
+        s.notes,
+        s.lyrics,
+      ]);
+    }
+
+    for (const m of album.musicians) {
+      if (!m.role.trim() && !m.name.trim()) continue;
+      musicianRows.push([
+        album.catalog_number,
+        album.album_title,
+        m.role,
+        m.name,
+        m.tracks && m.tracks.trim() ? m.tracks.trim() : '',
+      ]);
+    }
+  }
+
+  return { catalogRows, songRows, musicianRows };
+}
+
+function parseCatalogExportSheets(
+  sheets: Array<{ name: string; rows: unknown[][] }>
+): Array<{ album: Album; sheetName: string }> | null {
+  const catalogSheet = sheets.find(
+    (s) => Array.isArray(s.rows) && s.rows.length > 0 && isCatalogExportHeader(s.rows[0])
+  );
+  if (!catalogSheet) return null;
+
+  const songsSheet = sheets.find((s) => {
+    if (!Array.isArray(s.rows) || s.rows.length === 0) return false;
+    const norm = Array.from(s.rows[0], (c) => normalizeHeader(cleanStr(c)));
+    return (
+      norm.includes('catalog #') &&
+      norm.includes('title gr') &&
+      (norm.includes('lyrics') || norm.includes('isrc code'))
+    );
+  });
+
+  const musiciansSheet = sheets.find((s) => {
+    if (!Array.isArray(s.rows) || s.rows.length === 0) return false;
+    const norm = Array.from(s.rows[0], (c) => normalizeHeader(cleanStr(c)));
+    return (
+      norm.includes('catalog #') &&
+      (norm.includes('musician name') || norm.includes('role / instrument'))
+    );
+  });
+
+  const makeHeaderMap = (headerRow: unknown[]) => {
+    const map = new Map<string, number>();
+    Array.from(headerRow, (c) => normalizeHeader(cleanStr(c))).forEach((h, i) => {
+      if (h && !map.has(h)) map.set(h, i);
+    });
+    return map;
+  };
+
+  const getCell = (row: unknown[], map: Map<string, number>, ...keys: string[]): unknown => {
+    for (const key of keys) {
+      const idx = map.get(normalizeHeader(key));
+      if (idx !== undefined) return row[idx];
+    }
+    return '';
+  };
+
+  const catMap = makeHeaderMap(catalogSheet.rows[0]);
+  const albums: Album[] = [];
+  const albumByKey = new Map<string, Album>();
+
+  for (let r = 1; r < catalogSheet.rows.length; r++) {
+    const row = Array.isArray(catalogSheet.rows[r]) ? catalogSheet.rows[r] : [];
+    const catalog_number = cleanStr(getCell(row, catMap, 'Catalog #', 'Catalog Number'));
+    const album_title = cleanStr(getCell(row, catMap, 'Album Title'));
+    if (!catalog_number && !album_title) continue;
+
+    const album = createEmptyAlbum();
+    album.catalog_number = catalog_number;
+    album.barcode = cleanStr(getCell(row, catMap, 'Barcode'));
+    album.album_title = album_title;
+    album.album_artist = cleanStr(getCell(row, catMap, 'Album Artist'));
+    album.featured_artists = cleanStr(getCell(row, catMap, 'Featured Singers'));
+    album.label = cleanStr(getCell(row, catMap, 'Label'));
+    album.phonographic_company = cleanStr(getCell(row, catMap, 'Phonographic Company'));
+    album.format = cleanStr(getCell(row, catMap, 'Format')) || 'CD';
+    album.album_music_category = cleanStr(getCell(row, catMap, 'Category'));
+    album.album_time = cleanStr(getCell(row, catMap, 'Album Time')) || '00:00';
+    album.total_seconds = parseOptionalInt(getCell(row, catMap, 'Total Seconds')) ?? 0;
+    album.producer = cleanStr(getCell(row, catMap, 'Producer'));
+    album.production_company = cleanStr(getCell(row, catMap, 'Production'));
+    album.print_design = cleanStr(getCell(row, catMap, 'Print / Artwork', 'Print Design'));
+    album.release_date = cleanStr(getCell(row, catMap, 'Release Date'));
+    album.cd_digital_playlist_link = cleanStr(getCell(row, catMap, 'Playlist Link'));
+    album.physical_product_web_link = cleanStr(getCell(row, catMap, 'Physical Web Link'));
+    album.notes = cleanStr(getCell(row, catMap, 'Notes'));
+    const createdAt = cleanStr(getCell(row, catMap, 'Created At'));
+    const updatedAt = cleanStr(getCell(row, catMap, 'Updated At'));
+    if (createdAt) album.created_at = createdAt;
+    if (updatedAt) album.updated_at = updatedAt;
+    album.songs = [];
+    album.musicians = [];
+
+    albums.push(album);
+    const key = buildCatalogJoinKey(album.catalog_number, album.album_title);
+    if (!albumByKey.has(key)) {
+      albumByKey.set(key, album);
+    }
+  }
+
+  if (songsSheet) {
+    const sMap = makeHeaderMap(songsSheet.rows[0]);
+    for (let r = 1; r < songsSheet.rows.length; r++) {
+      const row = Array.isArray(songsSheet.rows[r]) ? songsSheet.rows[r] : [];
+      const cat = cleanStr(getCell(row, sMap, 'Catalog #', 'Catalog Number'));
+      const title = cleanStr(getCell(row, sMap, 'Album Title'));
+      const target = albumByKey.get(buildCatalogJoinKey(cat, title));
+      if (!target) continue;
+
+      const min = parseOptionalInt(getCell(row, sMap, 'Min'));
+      const sec = parseOptionalInt(getCell(row, sMap, 'Sec'));
+      const rawTracksFlag = getCell(row, sMap, 'Full Track');
+      const rawPotFlag = getCell(row, sMap, 'Pot-Pouri');
+
+      target.songs.push({
+        disc_number: Math.max(1, parseOptionalInt(getCell(row, sMap, 'CD #', 'CD')) ?? 1),
+        track_no: cleanStr(getCell(row, sMap, 'A/A')),
+        title_gr: cleanStr(getCell(row, sMap, 'Title GR')),
+        title_en: cleanStr(getCell(row, sMap, 'Title EN')),
+        execution_type: normalizeExecutionType(getCell(row, sMap, 'Execution')),
+        duration_min: min,
+        duration_sec: sec,
+        total_seconds: computeSongSeconds(min, sec),
+        full_track: parseCheckFlag(rawTracksFlag),
+        pot_pouri: parseCheckFlag(rawPotFlag),
+        isrc_code: cleanStr(getCell(row, sMap, 'ISRC Code')),
+        iswc_code: cleanStr(getCell(row, sMap, 'ISWC Code')),
+        autodia_code: cleanStr(getCell(row, sMap, 'Autodia Code')),
+        composer_gr: cleanStr(getCell(row, sMap, 'Composer GR')),
+        composer_en: cleanStr(getCell(row, sMap, 'Composer EN')),
+        songwriter_gr: cleanStr(getCell(row, sMap, 'Songwriter GR')),
+        songwriter_en: cleanStr(getCell(row, sMap, 'Songwriter EN')),
+        singer_gr: cleanStr(getCell(row, sMap, 'Singer GR')),
+        singer_en: cleanStr(getCell(row, sMap, 'Singer EN')),
+        aepi_percent: parseOptionalFloat(getCell(row, sMap, 'AEPI %')),
+        final_aepi_percent: parseOptionalFloat(getCell(row, sMap, 'Final AEPI %')),
+        digital_web_link: cleanStr(getCell(row, sMap, 'Digital Web Link')),
+        notes: cleanStr(getCell(row, sMap, 'Notes')),
+        lyrics: cleanStr(getCell(row, sMap, 'Lyrics')),
+        sort_order: target.songs.length,
+      });
+    }
+  }
+
+  if (musiciansSheet) {
+    const mMap = makeHeaderMap(musiciansSheet.rows[0]);
+    for (let r = 1; r < musiciansSheet.rows.length; r++) {
+      const row = Array.isArray(musiciansSheet.rows[r]) ? musiciansSheet.rows[r] : [];
+      const cat = cleanStr(getCell(row, mMap, 'Catalog #', 'Catalog Number'));
+      const title = cleanStr(getCell(row, mMap, 'Album Title'));
+      const target = albumByKey.get(buildCatalogJoinKey(cat, title));
+      if (!target) continue;
+
+      const role = cleanStr(getCell(row, mMap, 'Role / Instrument', 'Role'));
+      const name = cleanStr(getCell(row, mMap, 'Musician Name', 'Name'));
+      if (!role && !name) continue;
+      const rawTracks = cleanStr(getCell(row, mMap, 'Tracks (empty = all)', 'Tracks'));
+      const tracks =
+        !rawTracks || /^all\s+tracks$/i.test(rawTracks) ? null : rawTracks;
+
+      target.musicians.push({
+        role,
+        name,
+        tracks,
+        sort_order: target.musicians.length,
+      });
+    }
+  }
+
+  return albums.map((album) => {
+    if (album.songs.length === 0) {
+      album.songs = [createEmptySong(0, 1)];
+    }
+    if (album.musicians.length === 0) {
+      album.musicians = [{ role: '', name: '', tracks: null, sort_order: 0 }];
+    }
+    const stats = computeAlbumStats(album.songs);
+    album.total_seconds = stats.totalSeconds;
+    album.album_time = stats.formattedTime;
+    return {
+      album,
+      sheetName: catalogSheet.name || 'Catalog Results',
+    };
+  });
+}
+
 /**
  * Converts multiple sheets inside a single `.xlsx` or `.numbers` workbook into Album records,
- * automatically merging `CD 1`, `CD 2`, `Disc 2`, ... tabs belonging to the same album
- * while keeping distinct albums on separate sheets separate.
+ * automatically detecting multi-sheet catalog backups (`Catalog Results` + `Songs` + `Musicians`)
+ * or merging `CD 1`, `CD 2`, `Disc 2`, ... tabs belonging to the same album.
  */
 export function parseWorkbookSheetsToAlbums(
   sheets: Array<{ name: string; rows: unknown[][] }>
 ): Array<{ album: Album; sheetName: string }> {
+  const catalogExportAlbums = parseCatalogExportSheets(sheets);
+  if (catalogExportAlbums && catalogExportAlbums.length > 0) {
+    return catalogExportAlbums;
+  }
+
   interface ParsedEntry {
     album: Album;
     sheetName: string;
@@ -1218,6 +1565,30 @@ export function parseWorkbookSheetsToAlbums(
       if (!target.album.producer && entry.album.producer) {
         target.album.producer = entry.album.producer;
       }
+      if (!target.album.production_company && entry.album.production_company) {
+        target.album.production_company = entry.album.production_company;
+      }
+      if (!target.album.print_design && entry.album.print_design) {
+        target.album.print_design = entry.album.print_design;
+      }
+      if (!target.album.featured_artists && entry.album.featured_artists) {
+        target.album.featured_artists = entry.album.featured_artists;
+      }
+      if (!target.album.release_date && entry.album.release_date) {
+        target.album.release_date = entry.album.release_date;
+      }
+      if (!target.album.phonographic_company && entry.album.phonographic_company) {
+        target.album.phonographic_company = entry.album.phonographic_company;
+      }
+      if (!target.album.label && entry.album.label) {
+        target.album.label = entry.album.label;
+      }
+      if (!target.album.album_artist && entry.album.album_artist) {
+        target.album.album_artist = entry.album.album_artist;
+      }
+      if (!target.album.notes && entry.album.notes) {
+        target.album.notes = entry.album.notes;
+      }
 
       // Merge unique musicians
       const seenMusicians = new Set(
@@ -1278,7 +1649,7 @@ const WORKBOOK_SONG_COLUMNS: WorkbookColumnSpec[] = [
   { key: 'autodia_code', header: 'Autodia code', getValue: (s) => s.autodia_code },
   { key: 'iswc_code', header: 'ISWC', getValue: (s) => s.iswc_code },
   { key: 'composer_en', header: 'Δημιουργοί (eng)', getValue: (s) => s.composer_en },
-  { key: 'digital_web_link', header: 'Youtube link', getValue: (s, a) => s.digital_web_link || a.cd_digital_playlist_link },
+  { key: 'digital_web_link', header: 'Youtube link', getValue: (s) => s.digital_web_link || '' },
   { key: 'final_aepi_percent', header: 'ΤΕΛΙΚΟ ΠΟΣΟΣΤΟ ΑΕΠΙ', getValue: (s) => s.final_aepi_percent },
   { key: 'singer_gr', header: 'ΤΡΑΓΟΥΔΙΣΤΗΣ', getValue: (s) => s.singer_gr },
   { key: 'singer_en', header: 'Singer EN', getValue: (s) => s.singer_en },
@@ -1386,6 +1757,9 @@ export function buildWorkbookMatrix(
 
   if (activeMusicians.length === 0) {
     rows.push(['', '', '', `Κατηγορια: ${album.album_music_category || ''}`]);
+    if (album.cd_digital_playlist_link) {
+      rows.push(['', '', '', `CD Digital Playlist link: ${album.cd_digital_playlist_link}`]);
+    }
   } else if (activeMusicians.length === 1 && album.cd_digital_playlist_link) {
     rows.push(['', '', '', `CD Digital Playlist link: ${album.cd_digital_playlist_link}`]);
   }
@@ -1394,6 +1768,7 @@ export function buildWorkbookMatrix(
   if (album.production_company) rows.push([`Παραγωγή: ${album.production_company}`]);
   if (album.producer) rows.push([`Παραγωγός: ${album.producer}`]);
   if (album.print_design) rows.push([`Μακέτα-Εκτύπωση: ${album.print_design}`]);
+  if (album.notes && album.notes.trim()) rows.push([`Σημειώσεις Άλμπουμ: ${album.notes.trim()}`]);
 
   return rows;
 }

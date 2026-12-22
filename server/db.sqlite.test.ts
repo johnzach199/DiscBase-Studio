@@ -172,3 +172,130 @@ test('CatalogDatabase.importAlbumsDeduplicated skips database and in-batch dupli
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('CatalogDatabase.syncAlbumsAdditive inserts new and updates matching albums without ever deleting target records', async () => {
+  const existingUnrelated = createEmptyAlbum();
+  existingUnrelated.id = 1;
+  existingUnrelated.catalog_number = 'GM 1000';
+  existingUnrelated.barcode = '5205299100001';
+  existingUnrelated.album_title = 'ΥΠΑΡΧΟΝ ΑΣΧΕΤΟ ΑΛΜΠΟΥΜ';
+  existingUnrelated.album_artist = 'ΚΑΛΛΙΤΕΧΝΗΣ Α';
+  existingUnrelated.notes = 'Keep me untouched';
+  existingUnrelated.songs[0].title_gr = 'ΠΑΛΙΟ ΤΡΑΓΟΥΔΙ';
+
+  const existingMatching = createEmptyAlbum();
+  existingMatching.id = 2;
+  existingMatching.catalog_number = 'GM 2000';
+  existingMatching.barcode = '5205299200002';
+  existingMatching.album_title = 'ΚΟΙΝΟ ΑΛΜΠΟΥΜ';
+  existingMatching.album_artist = 'ΚΑΛΛΙΤΕΧΝΗΣ Β';
+  existingMatching.notes = 'Old remote note';
+  existingMatching.songs[0].title_gr = 'ΤΡΑΓΟΥΔΙ 2000';
+
+  const targetStore = new Map<number, typeof existingUnrelated>([
+    [1, existingUnrelated],
+    [2, existingMatching],
+  ]);
+  let nextId = 3;
+  let deleteCalls = 0;
+
+  const makeTarget = () => ({
+    listSummaries: async () =>
+      Array.from(targetStore.values()).map((a) => ({
+        id: a.id!,
+        barcode: a.barcode,
+        catalog_number: a.catalog_number,
+        label: a.label,
+        format: a.format,
+        album_artist: a.album_artist,
+        album_title: a.album_title,
+        album_time: a.album_time,
+        total_seconds: a.total_seconds,
+        release_date: a.release_date,
+        album_music_category: a.album_music_category,
+        producer: a.producer,
+        track_count: a.songs.length,
+        full_track_count: a.songs.filter((s) => s.full_track).length,
+        pot_pouri_count: a.songs.filter((s) => s.pot_pouri).length,
+        musician_count: a.musicians.length,
+        disc_count: 1,
+        created_at: a.created_at,
+        updated_at: a.updated_at,
+      })),
+    insertAlbum: async (album: typeof existingUnrelated) => {
+      const id = nextId++;
+      const copy = { ...album, id };
+      targetStore.set(id, copy);
+      return copy;
+    },
+    updateAlbum: async (id: number, album: typeof existingUnrelated) => {
+      if (!targetStore.has(id)) return null;
+      const copy = { ...album, id };
+      targetStore.set(id, copy);
+      return copy;
+    },
+    deleteAlbum: async () => {
+      deleteCalls++;
+      throw new Error('syncAlbumsAdditive must never delete records');
+    },
+  });
+
+  const updatedMatch = createEmptyAlbum();
+  updatedMatch.catalog_number = 'gm-2000';
+  updatedMatch.barcode = '5205299200002';
+  updatedMatch.album_title = 'ΚΟΙΝΟ ΑΛΜΠΟΥΜ';
+  updatedMatch.album_artist = 'ΚΑΛΛΙΤΕΧΝΗΣ Β';
+  updatedMatch.notes = 'Updated offline note';
+  updatedMatch.songs[0].title_gr = 'ΤΡΑΓΟΥΔΙ 2000';
+  updatedMatch.songs[0].notes = 'Updated track note';
+  updatedMatch.songs[0].lyrics = 'Updated lyrics line';
+
+  const brandNew = createEmptyAlbum();
+  brandNew.catalog_number = 'GM 3000';
+  brandNew.barcode = '5205299300003';
+  brandNew.album_title = 'ΝΕΟ OFFLINE ΑΛΜΠΟΥΜ';
+  brandNew.album_artist = 'ΚΑΛΛΙΤΕΧΝΗΣ Γ';
+  brandNew.notes = 'Created offline';
+  brandNew.songs[0].title_gr = 'ΤΡΑΓΟΥΔΙ 3000';
+
+  const resUpdate = await CatalogDatabase.syncAlbumsAdditive(
+    [updatedMatch, brandNew],
+    makeTarget(),
+    { updateExisting: true }
+  );
+  assert.equal(resUpdate.inserted, 1);
+  assert.equal(resUpdate.updated, 1);
+  assert.equal(resUpdate.skipped, 0);
+  assert.equal(resUpdate.failed, 0);
+  assert.equal(resUpdate.totalLocal, 2);
+  assert.equal(deleteCalls, 0);
+  assert.equal(targetStore.size, 3);
+  assert.equal(targetStore.get(1)?.notes, 'Keep me untouched');
+  assert.equal(targetStore.get(2)?.notes, 'Updated offline note');
+  assert.equal(targetStore.get(2)?.songs[0].notes, 'Updated track note');
+  assert.equal(targetStore.get(2)?.songs[0].lyrics, 'Updated lyrics line');
+  assert.equal(targetStore.get(3)?.catalog_number, 'GM 3000');
+
+  // Now verify updateExisting: false only inserts new albums and skips matching ones
+  const updatedMatchAgain = { ...updatedMatch, notes: 'Should be skipped' };
+  const anotherNew = createEmptyAlbum();
+  anotherNew.catalog_number = 'GM 4000';
+  anotherNew.barcode = '5205299400004';
+  anotherNew.album_title = 'ΤΕΤΑΡΤΟ ΑΛΜΠΟΥΜ';
+  anotherNew.album_artist = 'ΚΑΛΛΙΤΕΧΝΗΣ Δ';
+  anotherNew.songs[0].title_gr = 'ΤΡΑΓΟΥΔΙ 4000';
+
+  const resInsertOnly = await CatalogDatabase.syncAlbumsAdditive(
+    [updatedMatchAgain, anotherNew],
+    makeTarget(),
+    { updateExisting: false }
+  );
+  assert.equal(resInsertOnly.inserted, 1);
+  assert.equal(resInsertOnly.updated, 0);
+  assert.equal(resInsertOnly.skipped, 1);
+  assert.equal(resInsertOnly.failed, 0);
+  assert.equal(targetStore.size, 4);
+  assert.equal(targetStore.get(2)?.notes, 'Updated offline note');
+  assert.equal(targetStore.get(4)?.catalog_number, 'GM 4000');
+});
+

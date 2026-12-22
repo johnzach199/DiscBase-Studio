@@ -744,11 +744,27 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
                     hiddenColumnsList.map((c) => c.key)
                   )
                 }
+                title={
+                  hiddenColumnsList.length > 0
+                    ? `Exports visible columns plus album notes (${hiddenColumnsList.length} column(s) currently hidden)`
+                    : 'Exports all album fields, album notes, song notes, lyrics, and musicians'
+                }
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Export XLSX</span>
+                <span>{hiddenColumnsList.length > 0 ? 'Export Visible XLSX' : 'Export XLSX'}</span>
               </button>
+              {hiddenColumnsList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onExportAlbum(album.id!, 'xlsx', [])}
+                  title="Exports 100% of columns including hidden fields, notes, and lyrics for offline transfer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Full Backup XLSX</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>
@@ -757,6 +773,11 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
                     'numbers',
                     hiddenColumnsList.map((c) => c.key)
                   )
+                }
+                title={
+                  hiddenColumnsList.length > 0
+                    ? `Exports visible columns plus album notes (${hiddenColumnsList.length} column(s) currently hidden)`
+                    : 'Exports all album fields, album notes, song notes, lyrics, and musicians'
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               >
@@ -1104,12 +1125,12 @@ export const AlbumSheetEditor: React.FC<AlbumSheetEditorProps> = ({
             <label htmlFor="field-album-notes" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Album Notes (Σημειώσεις)
             </label>
-            <input
+            <textarea
               id="field-album-notes"
-              type="text"
+              rows={2}
               value={album.notes}
               onChange={(e) => updateField('notes', e.target.value)}
-              placeholder="Optional administrative notes..."
+              placeholder="Optional administrative notes (exported & re-imported verbatim)..."
               className={INPUT_BASE}
             />
           </div>

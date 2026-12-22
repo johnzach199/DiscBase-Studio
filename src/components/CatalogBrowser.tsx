@@ -106,7 +106,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
               {dbStatus?.mode === 'mysql'
                 ? `MySQL: ${dbStatus.host}/${dbStatus.database}`
                 : dbStatus?.mode === 'sqlite'
-                ? `SQLite: ${dbStatus.sqlitePath ? dbStatus.sqlitePath.split(/[/\\]/).pop() : 'discbase_catalog.sqlite'}`
+                ? `Offline SQLite: ${dbStatus.sqlitePath ? dbStatus.sqlitePath.split(/[/\\]/).pop() : 'discbase_catalog.sqlite'}`
                 : 'Local Preview Store (Configure DB)'}
             </span>
           </button>
@@ -157,7 +157,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
               {dbStatus?.mode === 'mysql'
                 ? '(Auto-Connected)'
                 : dbStatus?.mode === 'sqlite'
-                ? '(Local .sqlite DB)'
+                ? '(Offline Ready)'
                 : '(Fallback)'}
             </span>
           </div>
@@ -220,7 +220,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
             type="button"
             disabled={filteredAlbums.length === 0}
             onClick={() => onExportSearchResults(categoryFilter, formatFilter)}
-            title="Export the currently displayed search/filter results to Excel (.xlsx)"
+            title="Export all matching albums, songs, lyrics, notes, and musicians in a full re-importable .xlsx workbook"
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" />

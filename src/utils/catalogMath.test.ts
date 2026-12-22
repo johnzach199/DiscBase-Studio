@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx';
 import initSqlJs from 'sql.js';
 import {
   areAlbumsIdentical,
+  buildCatalogExportSheets,
   buildWorkbookMatrix,
   computeAlbumStats,
   computeSongSeconds,
@@ -837,7 +838,7 @@ test('electron/desktopIntegration.cjs resolves icons and registers Fedora/GNOME 
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'discbase-linux-xdg-'));
   try {
-    const fakeAppImage = path.join(tmpDir, 'DiscBase-Studio-2.9.0.AppImage');
+    const fakeAppImage = path.join(tmpDir, 'DiscBase-Studio-3.0.0.AppImage');
     const xdgDataHome = path.join(tmpDir, 'share');
     fs.writeFileSync(fakeAppImage, '#!/bin/sh\n');
 
@@ -868,4 +869,200 @@ test('electron/desktopIntegration.cjs resolves icons and registers Fedora/GNOME 
   }
 });
 
+test('Electron packaging keeps build tools out of runtime dependencies and excludes node_modules for universal macOS', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  const runtimeDeps = pkg.dependencies || {};
+  for (const buildTool of ['vite', '@vitejs/plugin-react', '@tailwindcss/vite', '@types/sql.js']) {
+    assert.equal(runtimeDeps[buildTool], undefined, `${buildTool} must not be in runtime dependencies`);
+    assert.ok(pkg.devDependencies?.[buildTool], `${buildTool} should be in devDependencies`);
+  }
+
+  const builderYml = fs.readFileSync(path.join(process.cwd(), 'electron-builder.yml'), 'utf8');
+  assert.ok(builderYml.includes('npmRebuild: false'));
+  assert.ok(builderYml.includes('!**/node_modules/**/*'));
+
+  const workflowYml = fs.readFileSync(path.join(process.cwd(), '.github/workflows/build-desktop.yml'), 'utf8');
+  assert.ok(workflowYml.includes('npmRebuild: false'));
+  assert.ok(workflowYml.includes('!**/node_modules/**/*'));
+});
+
+test('v3.0 single-album workbook export/import round-trips album notes, song notes, lyrics, and empty song links losslessly', () => {
+  const album = createEmptyAlbum();
+  album.catalog_number = 'GM 5001';
+  album.barcode = '5205299500011';
+  album.album_title = 'ΔΟΚΙΜΗ ΕΞΑΓΩΓΗΣ';
+  album.album_artist = 'ΚΑΛΛΙΤΕΧΝΗΣ Α';
+  album.featured_artists = 'Συμμετέχει: ΦΙΛΙΚΗ ΣΥΜΜΕΤΟΧΗ';
+  album.label = 'GENERAL MUSIC';
+  album.phonographic_company = 'GM PHONO';
+  album.production_company = 'GM PROD';
+  album.print_design = 'Studio Design (Athens: 2026)';
+  album.producer = 'Π. ΠΑΠΑΔΟΠΟΥΛΟΣ';
+  album.release_date = '2026-11-20';
+  album.cd_digital_playlist_link = 'https://example.com/playlist/5001';
+  album.notes = 'Γραμμή 1: (Master copy 2026)\nΓραμμή 2: Special notes, keep verbatim!';
+  album.songs = [
+    {
+      ...createEmptySong(1),
+      disc_number: 1,
+      title_gr: 'ΠΡΩΤΟ ΤΡΑΓΟΥΔΙ',
+      title_en: 'First Track',
+      execution_type: 'Live',
+      duration_min: 3,
+      duration_sec: 45,
+      singer_gr: 'ΤΡΑΓΟΥΔΙΣΤΗΣ',
+      composer_gr: 'ΣΥΝΘΕΤΗΣ',
+      songwriter_gr: 'ΣΤΙΧΟΥΡΓΟΣ',
+      aepi_percent: 12.5,
+      final_aepi_percent: 25,
+      isrc_code: 'GRGM12650001',
+      digital_web_link: '',
+      notes: 'Σημείωση τραγουδιού 1 (Live)',
+      lyrics: 'Στίχος Α\nΣτίχος Β\nΣτίχος Γ',
+    },
+    {
+      ...createEmptySong(2),
+      disc_number: 2,
+      title_gr: 'ΔΕΥΤΕΡΟ ΤΡΑΓΟΥΔΙ',
+      duration_min: 2,
+      duration_sec: 10,
+      digital_web_link: 'https://example.com/track/2',
+      notes: 'Δεύτερη σημείωση',
+    },
+  ];
+  album.musicians = [];
+
+  const matrix = buildWorkbookMatrix(album);
+  const flatText = matrix.flat().map(String).join('\n');
+  assert.ok(!flatText.includes('ΗΜ.ΕΠΙΣΤΡΟΦΗΣ'), 'Must never emit Return Date');
+  assert.ok(flatText.includes('CD Digital Playlist link: https://example.com/playlist/5001'));
+  assert.ok(flatText.includes('Σημειώσεις Άλμπουμ:'));
+
+  const reparsed = parseSpreadsheetRows(matrix);
+  assert.equal(reparsed.catalog_number, 'GM 5001');
+  assert.equal(reparsed.notes, 'Γραμμή 1: (Master copy 2026)\nΓραμμή 2: Special notes, keep verbatim!');
+  assert.equal(reparsed.print_design, 'Studio Design (Athens: 2026)');
+  assert.equal(reparsed.production_company, 'GM PROD');
+  assert.equal(reparsed.cd_digital_playlist_link, 'https://example.com/playlist/5001');
+  assert.equal(reparsed.songs.length, 2);
+  assert.equal(reparsed.songs[0].digital_web_link, '', 'Empty song link must not inherit album playlist link');
+  assert.equal(reparsed.songs[0].notes, 'Σημείωση τραγουδιού 1 (Live)');
+  assert.equal(reparsed.songs[0].lyrics, 'Στίχος Α\nΣτίχος Β\nΣτίχος Γ');
+  assert.equal(reparsed.songs[0].execution_type, 'Live');
+  assert.equal(reparsed.songs[0].disc_number, 1);
+  assert.equal(reparsed.songs[1].disc_number, 2);
+  assert.equal(reparsed.songs[1].digital_web_link, 'https://example.com/track/2');
+  assert.equal(reparsed.songs[1].notes, 'Δεύτερη σημείωση');
+});
+
+test('v3.0 multi-sheet Catalog Results XLSX export/import round-trips all fields losslessly', () => {
+  const album1 = createEmptyAlbum();
+  album1.catalog_number = 'GM 6001';
+  album1.barcode = '5205299600010';
+  album1.album_title = 'ΠΛΗΡΕΣ ΑΛΜΠΟΥΜ 1';
+  album1.album_artist = 'ΚΑΛΛΙΤΕΧΝΗΣ 1';
+  album1.featured_artists = 'Guest A';
+  album1.label = 'GENERAL MUSIC';
+  album1.phonographic_company = 'PHONO ONE';
+  album1.production_company = 'PROD ONE';
+  album1.print_design = 'Cover Lab';
+  album1.producer = 'PRODUCER ONE';
+  album1.release_date = '2026-03-14';
+  album1.cd_digital_playlist_link = 'https://example.com/cd/6001';
+  album1.notes = 'Album 1 notes:\nLine 2 with (parens) & Greek: ΑΒΓ';
+  album1.created_at = '2026-03-14T10:20:30.000Z';
+  album1.updated_at = '2026-12-20T15:45:00.000Z';
+  album1.musicians = [
+    { role: 'Κλαρίνο', name: 'ΝΙΚΟΣ', tracks: '1,2', sort_order: 0 },
+    { role: 'Βιολί', name: 'ΕΛΕΝΗ', tracks: null, sort_order: 1 },
+  ];
+  album1.songs = [
+    {
+      ...createEmptySong(1),
+      disc_number: 1,
+      title_gr: 'ΤΡΑΓΟΥΔΙ ΕΝΑ',
+      title_en: 'Song One',
+      execution_type: 'Remaster',
+      duration_min: 4,
+      duration_sec: 12,
+      singer_gr: 'ΤΡΑΓΟΥΔΙΣΤΗΣ 1',
+      singer_en: 'Singer 1',
+      composer_gr: 'ΣΥΝΘΕΤΗΣ 1',
+      composer_en: 'Composer 1',
+      songwriter_gr: 'ΣΤΙΧΟΥΡΓΟΣ 1',
+      songwriter_en: 'Writer 1',
+      aepi_percent: 33.3,
+      final_aepi_percent: 66.6,
+      isrc_code: 'GRGM12660001',
+      iswc_code: 'T-123456789-0',
+      autodia_code: 'AD-42',
+      digital_web_link: '',
+      notes: 'Keep this song note!',
+      lyrics: 'First line\nSecond line',
+    },
+  ];
+
+  const album2 = createEmptyAlbum();
+  album2.catalog_number = 'GM 6002';
+  album2.album_title = 'ΠΛΗΡΕΣ ΑΛΜΠΟΥΜ 2';
+  album2.notes = 'Second album offline note';
+  album2.songs = [
+    {
+      ...createEmptySong(1),
+      title_gr: 'ΤΡΑΓΟΥΔΙ ΔΥΟ',
+      duration_min: 2,
+      duration_sec: 5,
+      notes: 'Note on track 2',
+    },
+  ];
+  album2.musicians = [];
+
+  const sheets = buildCatalogExportSheets([album1, album2]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheets.catalogRows), 'Catalog Results');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheets.songRows), 'Songs');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheets.musicianRows), 'Musicians');
+
+  const bytes = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+  const parsedWb = XLSX.read(bytes, { type: 'buffer' });
+  const importedSheets = parsedWb.SheetNames.map((name) => ({
+    name,
+    rows: XLSX.utils.sheet_to_json<unknown[]>(parsedWb.Sheets[name], {
+      header: 1,
+      raw: false,
+      defval: '',
+    }),
+  }));
+
+  const restored = parseWorkbookSheetsToAlbums(importedSheets);
+  assert.equal(restored.length, 2);
+
+  const r1 = restored[0].album;
+  assert.equal(r1.catalog_number, 'GM 6001');
+  assert.equal(r1.barcode, '5205299600010');
+  assert.equal(r1.album_title, 'ΠΛΗΡΕΣ ΑΛΜΠΟΥΜ 1');
+  assert.equal(r1.phonographic_company, 'PHONO ONE');
+  assert.equal(r1.production_company, 'PROD ONE');
+  assert.equal(r1.print_design, 'Cover Lab');
+  assert.equal(r1.producer, 'PRODUCER ONE');
+  assert.equal(r1.notes, 'Album 1 notes:\nLine 2 with (parens) & Greek: ΑΒΓ');
+  assert.equal(r1.cd_digital_playlist_link, 'https://example.com/cd/6001');
+  assert.equal(r1.created_at, '2026-03-14T10:20:30.000Z');
+  assert.equal(r1.updated_at, '2026-12-20T15:45:00.000Z');
+  assert.equal(r1.songs.length, 1);
+  assert.equal(r1.songs[0].execution_type, 'Remaster');
+  assert.equal(r1.songs[0].aepi_percent, 33.3);
+  assert.equal(r1.songs[0].final_aepi_percent, 66.6);
+  assert.equal(r1.songs[0].digital_web_link, '');
+  assert.equal(r1.songs[0].notes, 'Keep this song note!');
+  assert.equal(r1.songs[0].lyrics, 'First line\nSecond line');
+  assert.equal(r1.musicians.length, 2);
+  assert.equal(r1.musicians[0].tracks, '1,2');
+  assert.equal(r1.musicians[1].tracks, null);
+
+  const r2 = restored[1].album;
+  assert.equal(r2.catalog_number, 'GM 6002');
+  assert.equal(r2.notes, 'Second album offline note');
+  assert.equal(r2.songs[0].notes, 'Note on track 2');
+});
 

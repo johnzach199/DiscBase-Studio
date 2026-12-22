@@ -64,6 +64,7 @@ export const MysqlSettings: React.FC<MysqlSettingsProps> = ({
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncUpdateExisting, setSyncUpdateExisting] = useState(true);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
   const [copiedYml, setCopiedYml] = useState(false);
@@ -356,16 +357,48 @@ export const MysqlSettings: React.FC<MysqlSettingsProps> = ({
   };
 
   const handleSyncLocal = async () => {
+    const isOnlineMysql = dbStatus?.mode === 'mysql' && dbStatus?.connected;
+    if (!isOnlineMysql && (!form.host.trim() || !form.user.trim())) {
+      setFeedback({
+        ok: false,
+        text: 'Enter your MySQL Host / Server IP and Username below before uploading offline SQLite records to MySQL.',
+      });
+      return;
+    }
     setSyncing(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/db/sync-local-to-mysql', { method: 'POST' });
+      const bodyPayload = isOnlineMysql
+        ? { updateExisting: syncUpdateExisting }
+        : {
+            updateExisting: syncUpdateExisting,
+            mysqlConfig: {
+              ...form,
+              password: payloadPassword(),
+            },
+          };
+      const res = await fetch('/api/db/sync-local-to-mysql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyPayload),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Sync failed');
       await onStatusUpdated(data.status);
+      const r = data.result as {
+        inserted?: number;
+        imported?: number;
+        updated?: number;
+        skipped?: number;
+        failed?: number;
+      };
+      const inserted = r.inserted ?? r.imported ?? 0;
+      const updated = r.updated ?? 0;
+      const skipped = r.skipped ?? 0;
+      const failed = r.failed ?? 0;
       setFeedback({
-        ok: true,
-        text: `Synced SQLite records to MySQL: ${data.result.imported} imported, ${data.result.skipped} already present.`,
+        ok: failed === 0,
+        text: `SQLite → MySQL upload complete (no records deleted): ${inserted} inserted, ${updated} updated, ${skipped} skipped${failed > 0 ? `, ${failed} failed` : ''}.`,
       });
     } catch (err) {
       setFeedback({
@@ -441,14 +474,14 @@ export const MysqlSettings: React.FC<MysqlSettingsProps> = ({
               {dbStatus?.mode === 'mysql'
                 ? `Connected to MySQL Server (${dbStatus.host}:${dbStatus.port}/${dbStatus.database})`
                 : dbStatus?.mode === 'sqlite'
-                ? `Connected to SQLite 3 Database (${dbStatus.sqlitePath || sqlitePath})`
+                ? `Offline Ready — SQLite 3 Database (${dbStatus.sqlitePath || sqlitePath})`
                 : 'Running on Local Preview Store'}
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
               {dbStatus?.mode === 'mysql'
-                ? 'All manual entries and XLSX imports read and write directly to your MySQL database.'
+                ? `Live MySQL connected (${dbStatus.albumCount} albums, ${dbStatus.songCount} songs). Local SQLite cache holds ${dbStatus.sqliteAlbumCount ?? 0} albums (${dbStatus.sqliteSongCount ?? 0} songs).`
                 : dbStatus?.mode === 'sqlite'
-                ? `All albums (${dbStatus.albumCount}) and songs (${dbStatus.songCount}) are stored in a real SQLite 3 database file with full foreign-key integrity.`
+                ? `Working offline on a local SQLite 3 file (${dbStatus.albumCount} albums, ${dbStatus.songCount} songs). Upload new or updated records to MySQL anytime without deleting MySQL data.`
                 : dbStatus?.error
                 ? `Last connection attempt: ${dbStatus.error}`
                 : 'Select a SQLite database file or enter MySQL Server credentials below.'}
@@ -468,26 +501,24 @@ export const MysqlSettings: React.FC<MysqlSettingsProps> = ({
             </button>
           )}
           {dbStatus?.mode === 'mysql' && (
-            <>
-              <button
-                type="button"
-                onClick={handleSwitchToSqlite}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-              >
-                <HardDrive className="w-3.5 h-3.5" />
-                <span>Switch to SQLite</span>
-              </button>
-              <button
-                type="button"
-                disabled={syncing}
-                onClick={handleSyncLocal}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
-                <span>{syncing ? 'Syncing...' : 'Push SQLite Records to MySQL'}</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={handleSwitchToSqlite}
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+            >
+              <HardDrive className="w-3.5 h-3.5" />
+              <span>Switch to SQLite (Offline)</span>
+            </button>
           )}
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={() => void handleSyncLocal()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-60 rounded-lg cursor-pointer"
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5" />
+            <span>{syncing ? 'Uploading...' : 'Upload / Update SQLite → MySQL'}</span>
+          </button>
         </div>
       </div>
 
@@ -743,6 +774,35 @@ export const MysqlSettings: React.FC<MysqlSettingsProps> = ({
                 <PlugZap className="w-4 h-4" />
                 <span>{saving ? 'Connecting...' : 'Save & Auto-Connect'}</span>
               </button>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Upload Offline SQLite → MySQL (Insert / Update Only · Never Deletes)
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Uploads new albums from your local SQLite database ({dbStatus?.sqliteAlbumCount ?? (dbStatus?.mode === 'sqlite' ? dbStatus.albumCount : 0)} albums) and updates matching records in MySQL. Albums already in MySQL that are missing locally are never deleted.
+              </p>
+              <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={syncUpdateExisting}
+                  onChange={(e) => setSyncUpdateExisting(e.target.checked)}
+                  className="w-4 h-4 accent-blue-700"
+                />
+                <span>Update existing matching albums in MySQL (uncheck to insert new albums only)</span>
+              </label>
+              <div>
+                <button
+                  type="button"
+                  disabled={syncing}
+                  onClick={() => void handleSyncLocal()}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-700 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 disabled:opacity-60 rounded-lg cursor-pointer"
+                >
+                  <ArrowRightLeft className="w-4 h-4" />
+                  <span>{syncing ? 'Uploading to MySQL...' : 'Upload / Update SQLite → MySQL (No Delete)'}</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>

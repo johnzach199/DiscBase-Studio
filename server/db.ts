@@ -4,11 +4,19 @@ import mysql from 'mysql2/promise';
 import type { Pool, PoolOptions, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import initSqlJs from 'sql.js';
 import type { Database as SqlJsDatabase, SqlJsStatic } from 'sql.js';
-import type { Album, AlbumSummary, DbStatus, Musician, MysqlConfig, Song, SqliteConfig } from '../src/types/catalog';
+import type {
+  AdditiveSyncResult,
+  Album,
+  AlbumSummary,
+  DbStatus,
+  Musician,
+  MysqlConfig,
+  Song,
+  SqliteConfig,
+} from '../src/types/catalog';
 import {
   computeAlbumStats,
   computeSongSeconds,
-  deduplicateAlbumBatch,
   findDuplicateAlbum as findDuplicateInList,
   matchesAlbumSearch,
   normalizeExecutionType,
@@ -952,7 +960,19 @@ export class CatalogDatabase {
     }
   }
 
+  private getLocalSqliteCounts(): { sqliteAlbumCount?: number; sqliteSongCount?: number } {
+    if (!this.sqliteDb) return {};
+    const aRows = this.sqliteAll<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM albums');
+    const sRows = this.sqliteAll<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM songs');
+    return {
+      sqliteAlbumCount: Number(aRows[0]?.cnt || 0),
+      sqliteSongCount: Number(sRows[0]?.cnt || 0),
+    };
+  }
+
   public async getDbStatus(): Promise<DbStatus> {
+    const sqliteCounts = this.getLocalSqliteCounts();
+
     if (this.mysqlConnected && this.mysqlPool) {
       try {
         const [aRows] = await this.mysqlPool.query<RowDataPacket[]>('SELECT COUNT(*) AS cnt FROM albums');
@@ -964,6 +984,7 @@ export class CatalogDatabase {
           port: this.mysqlConfig.port,
           database: this.mysqlConfig.database,
           sqlitePath: this.sqlitePath,
+          ...sqliteCounts,
           albumCount: Number(aRows[0]?.cnt || 0),
           songCount: Number(sRows[0]?.cnt || 0),
           autoConnect: this.mysqlConfig.autoConnect,
@@ -975,8 +996,6 @@ export class CatalogDatabase {
     }
 
     if (this.sqliteDb) {
-      const aRows = this.sqliteAll<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM albums');
-      const sRows = this.sqliteAll<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM songs');
       return {
         mode: 'sqlite',
         connected: true,
@@ -984,9 +1003,10 @@ export class CatalogDatabase {
         port: this.mysqlConfig.port,
         database: this.mysqlConfig.database || undefined,
         sqlitePath: this.sqlitePath,
+        ...sqliteCounts,
         error: this.lastMysqlError || undefined,
-        albumCount: Number(aRows[0]?.cnt || 0),
-        songCount: Number(sRows[0]?.cnt || 0),
+        albumCount: sqliteCounts.sqliteAlbumCount ?? 0,
+        songCount: sqliteCounts.sqliteSongCount ?? 0,
         autoConnect: this.mysqlConfig.autoConnect,
       };
     }
@@ -1006,11 +1026,426 @@ export class CatalogDatabase {
     };
   }
 
-  public async syncLocalToMysql(): Promise<{ imported: number; skipped: number }> {
-    if (!this.mysqlConnected || !this.mysqlPool) {
-      throw new Error('MySQL is not connected.');
+  /**
+   * Additive, non-destructive sync helper: inserts new albums and optionally updates
+   * existing matching albums in the target. Never deletes any record from the target.
+   */
+  public static async syncAlbumsAdditive(
+    sourceAlbums: Album[],
+    target: {
+      listSummaries: () => Promise<AlbumSummary[]>;
+      insertAlbum: (album: Album) => Promise<Album>;
+      updateAlbum: (id: number, album: Album) => Promise<Album | null>;
+    },
+    options?: { updateExisting?: boolean }
+  ): Promise<AdditiveSyncResult> {
+    const updateExisting = options?.updateExisting !== false;
+    const existing = await target.listSummaries();
+
+    let inserted = 0;
+    let updated = 0;
+    let skipped = 0;
+    const errors: Array<{ album_title: string; catalog_number: string; error: string }> = [];
+
+    for (const album of sourceAlbums) {
+      try {
+        const match = findDuplicateInList(album, existing);
+        if (!match) {
+          const created = await target.insertAlbum(album);
+          inserted += 1;
+          const stats = computeAlbumStats(created.songs || []);
+          existing.push({
+            id: created.id || 0,
+            barcode: created.barcode,
+            catalog_number: created.catalog_number,
+            label: created.label,
+            format: created.format,
+            album_artist: created.album_artist,
+            album_title: created.album_title,
+            album_time: created.album_time || stats.formattedTime,
+            total_seconds: stats.totalSeconds,
+            release_date: created.release_date,
+            album_music_category: created.album_music_category,
+            producer: created.producer,
+            track_count: (created.songs || []).length,
+            full_track_count: stats.fullTrackCount,
+            pot_pouri_count: stats.potPouriCount,
+            musician_count: (created.musicians || []).filter((m) => m.name || m.role).length,
+            disc_count: stats.discCount,
+            created_at: created.created_at,
+            updated_at: created.updated_at,
+          });
+        } else if (updateExisting) {
+          const updatedRecord = await target.updateAlbum(match.id, album);
+          if (updatedRecord) {
+            updated += 1;
+          } else {
+            skipped += 1;
+          }
+        } else {
+          skipped += 1;
+        }
+      } catch (err) {
+        errors.push({
+          album_title: album.album_title || 'Untitled',
+          catalog_number: album.catalog_number || '',
+          error: err instanceof Error ? err.message : 'Sync failed for album',
+        });
+      }
     }
 
+    return {
+      imported: inserted,
+      inserted,
+      updated,
+      skipped,
+      failed: errors.length,
+      totalLocal: sourceAlbums.length,
+      errors,
+    };
+  }
+
+  private async openMysqlPoolForConfig(cfg: MysqlConfig): Promise<Pool> {
+    const safeDbName = cfg.database.trim().replace(/[^a-zA-Z0-9_$-]/g, '') || 'discbase_catalog';
+    const dbCfg = { ...cfg, database: safeDbName };
+    let pool = mysql.createPool(this.buildPoolOptions(dbCfg, true));
+    try {
+      await pool.query('SELECT 1');
+    } catch (directErr) {
+      const errCode = (directErr as { code?: string })?.code;
+      await pool.end().catch(() => {});
+
+      if (errCode === 'ER_BAD_DB_ERROR') {
+        const bootstrapConn = await mysql.createConnection(this.buildPoolOptions(dbCfg, false));
+        try {
+          await bootstrapConn.query(
+            `CREATE DATABASE IF NOT EXISTS \`${safeDbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+          );
+        } finally {
+          await bootstrapConn.end().catch(() => {});
+        }
+        pool = mysql.createPool(this.buildPoolOptions(dbCfg, true));
+        await pool.query('SELECT 1');
+      } else {
+        throw directErr;
+      }
+    }
+
+    await this.ensureMysqlSchema(pool);
+    return pool;
+  }
+
+  private async listAlbumSummariesOnMysqlPool(pool: Pool): Promise<AlbumSummary[]> {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT
+        a.id, a.barcode, a.catalog_number, a.label, a.format,
+        a.album_artist, a.album_title, a.album_time, a.total_seconds,
+        a.release_date, a.album_music_category, a.producer, a.created_at, a.updated_at,
+        COUNT(DISTINCT s.id) AS track_count,
+        COALESCE(SUM(CASE WHEN s.full_track = 1 THEN 1 ELSE 0 END), 0) AS full_track_count,
+        COALESCE(SUM(CASE WHEN s.pot_pouri = 1 THEN 1 ELSE 0 END), 0) AS pot_pouri_count,
+        COALESCE(MAX(s.disc_number), 1) AS disc_count,
+        (SELECT COUNT(*) FROM album_musicians m WHERE m.album_id = a.id) AS musician_count
+      FROM albums a
+      LEFT JOIN songs s ON s.album_id = a.id
+      GROUP BY a.id
+      ORDER BY a.id DESC`
+    );
+    return rows.map((r) => ({
+      id: Number(r.id),
+      barcode: String(r.barcode || ''),
+      catalog_number: String(r.catalog_number || ''),
+      label: String(r.label || ''),
+      format: String(r.format || ''),
+      album_artist: String(r.album_artist || ''),
+      album_title: String(r.album_title || ''),
+      album_time: String(r.album_time || '00:00'),
+      total_seconds: Number(r.total_seconds || 0),
+      release_date: String(r.release_date || ''),
+      album_music_category: String(r.album_music_category || ''),
+      producer: String(r.producer || ''),
+      track_count: Number(r.track_count || 0),
+      full_track_count: Number(r.full_track_count || 0),
+      pot_pouri_count: Number(r.pot_pouri_count || 0),
+      musician_count: Number(r.musician_count || 0),
+      disc_count: Math.max(1, Number(r.disc_count || 1)),
+      created_at: this.normalizeSqlTimestamp(r.created_at),
+      updated_at: this.normalizeSqlTimestamp(r.updated_at),
+    }));
+  }
+
+  private async getAlbumFromMysqlPool(pool: Pool, id: number): Promise<Album | null> {
+    const [aRows] = await pool.query<RowDataPacket[]>('SELECT * FROM albums WHERE id = ?', [id]);
+    if (aRows.length === 0) return null;
+    const a = aRows[0];
+
+    const [mRows] = await pool.query<RowDataPacket[]>(
+      'SELECT * FROM album_musicians WHERE album_id = ? ORDER BY sort_order ASC, id ASC',
+      [id]
+    );
+    const [sRows] = await pool.query<RowDataPacket[]>(
+      'SELECT * FROM songs WHERE album_id = ? ORDER BY sort_order ASC, id ASC',
+      [id]
+    );
+
+    return {
+      id: Number(a.id),
+      barcode: String(a.barcode || ''),
+      catalog_number: String(a.catalog_number || ''),
+      label: String(a.label || ''),
+      phonographic_company: String(a.phonographic_company || ''),
+      format: String(a.format || 'CD'),
+      album_artist: String(a.album_artist || ''),
+      featured_artists: String(a.featured_artists || ''),
+      album_title: String(a.album_title || ''),
+      album_time: String(a.album_time || '00:00'),
+      total_seconds: Number(a.total_seconds || 0),
+      release_date: String(a.release_date || ''),
+      return_date: String(a.return_date || ''),
+      album_music_category: String(a.album_music_category || ''),
+      producer: String(a.producer || ''),
+      production_company: String(a.production_company || ''),
+      print_design: String(a.print_design || ''),
+      cd_digital_playlist_link: String(a.cd_digital_playlist_link || ''),
+      physical_product_web_link: String(a.physical_product_web_link || ''),
+      notes: String(a.notes || ''),
+      created_at: a.created_at ? new Date(a.created_at).toISOString() : undefined,
+      updated_at: a.updated_at ? new Date(a.updated_at).toISOString() : undefined,
+      musicians: mRows.map((m) => ({
+        id: Number(m.id),
+        role: String(m.role || ''),
+        name: String(m.name || ''),
+        tracks: m.tracks !== null && m.tracks !== undefined && String(m.tracks).trim() !== '' ? String(m.tracks) : null,
+        sort_order: Number(m.sort_order || 0),
+      })),
+      songs: sRows.map((s) => ({
+        id: Number(s.id),
+        disc_number: Math.max(1, Number(s.disc_number || 1)),
+        track_no: String(s.track_no || ''),
+        title_gr: String(s.title_gr || ''),
+        title_en: String(s.title_en || ''),
+        execution_type: String(s.execution_type || ''),
+        duration_min: s.duration_min !== null ? Number(s.duration_min) : null,
+        duration_sec: s.duration_sec !== null ? Number(s.duration_sec) : null,
+        total_seconds: Number(s.total_seconds || 0),
+        full_track: s.full_track === 1,
+        pot_pouri: s.pot_pouri === 1,
+        isrc_code: String(s.isrc_code || ''),
+        iswc_code: String(s.iswc_code || ''),
+        autodia_code: String(s.autodia_code || ''),
+        composer_gr: String(s.composer_gr || ''),
+        composer_en: String(s.composer_en || ''),
+        songwriter_gr: String(s.songwriter_gr || ''),
+        songwriter_en: String(s.songwriter_en || ''),
+        digital_web_link: String(s.digital_web_link || ''),
+        singer_gr: String(s.singer_gr || ''),
+        singer_en: String(s.singer_en || ''),
+        aepi_percent: s.aepi_percent !== null ? Number(s.aepi_percent) : null,
+        final_aepi_percent: s.final_aepi_percent !== null ? Number(s.final_aepi_percent) : null,
+        notes: String(s.notes || ''),
+        lyrics: String(s.lyrics || ''),
+        sort_order: Number(s.sort_order || 0),
+      })),
+    };
+  }
+
+  private async insertAlbumOnMysqlPool(pool: Pool, input: Album): Promise<Album> {
+    const clean = this.normalizeAlbumPayload(input);
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [res] = await conn.query<ResultSetHeader>(
+        `INSERT INTO albums (
+          barcode, catalog_number, label, phonographic_company, format,
+          album_artist, featured_artists, album_title, album_time, total_seconds,
+          release_date, return_date, album_music_category, producer, production_company,
+          print_design, cd_digital_playlist_link, physical_product_web_link, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          clean.barcode,
+          clean.catalog_number,
+          clean.label,
+          clean.phonographic_company,
+          clean.format,
+          clean.album_artist,
+          clean.featured_artists,
+          clean.album_title,
+          clean.album_time,
+          clean.total_seconds,
+          clean.release_date,
+          clean.return_date,
+          clean.album_music_category,
+          clean.producer,
+          clean.production_company,
+          clean.print_design,
+          clean.cd_digital_playlist_link,
+          clean.physical_product_web_link,
+          clean.notes,
+        ]
+      );
+      const albumId = res.insertId;
+
+      for (const m of clean.musicians) {
+        await conn.query(
+          'INSERT INTO album_musicians (album_id, role, name, tracks, sort_order) VALUES (?, ?, ?, ?, ?)',
+          [albumId, m.role, m.name, m.tracks ?? null, m.sort_order]
+        );
+      }
+
+      for (const s of clean.songs) {
+        await conn.query(
+          `INSERT INTO songs (
+            album_id, disc_number, track_no, title_gr, title_en, execution_type, duration_min, duration_sec,
+            total_seconds, full_track, pot_pouri, isrc_code, iswc_code, autodia_code,
+            composer_gr, composer_en, songwriter_gr, songwriter_en, digital_web_link,
+            singer_gr, singer_en, aepi_percent, final_aepi_percent, notes, lyrics, sort_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            albumId,
+            s.disc_number || 1,
+            s.track_no,
+            s.title_gr,
+            s.title_en,
+            s.execution_type || '',
+            s.duration_min,
+            s.duration_sec,
+            s.total_seconds,
+            s.full_track ? 1 : null,
+            s.pot_pouri ? 1 : null,
+            s.isrc_code,
+            s.iswc_code,
+            s.autodia_code,
+            s.composer_gr,
+            s.composer_en,
+            s.songwriter_gr,
+            s.songwriter_en,
+            s.digital_web_link,
+            s.singer_gr,
+            s.singer_en,
+            s.aepi_percent,
+            s.final_aepi_percent,
+            s.notes,
+            s.lyrics,
+            s.sort_order,
+          ]
+        );
+      }
+
+      await conn.commit();
+      const created = await this.getAlbumFromMysqlPool(pool, albumId);
+      if (!created) throw new Error('Failed to load created album.');
+      return created;
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+
+  private async updateAlbumOnMysqlPool(pool: Pool, id: number, input: Album): Promise<Album | null> {
+    const clean = this.normalizeAlbumPayload(input);
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [res] = await conn.query<ResultSetHeader>(
+        `UPDATE albums SET
+          barcode = ?, catalog_number = ?, label = ?, phonographic_company = ?, format = ?,
+          album_artist = ?, featured_artists = ?, album_title = ?, album_time = ?, total_seconds = ?,
+          release_date = ?, return_date = ?, album_music_category = ?, producer = ?, production_company = ?,
+          print_design = ?, cd_digital_playlist_link = ?, physical_product_web_link = ?, notes = ?,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?`,
+        [
+          clean.barcode,
+          clean.catalog_number,
+          clean.label,
+          clean.phonographic_company,
+          clean.format,
+          clean.album_artist,
+          clean.featured_artists,
+          clean.album_title,
+          clean.album_time,
+          clean.total_seconds,
+          clean.release_date,
+          clean.return_date,
+          clean.album_music_category,
+          clean.producer,
+          clean.production_company,
+          clean.print_design,
+          clean.cd_digital_playlist_link,
+          clean.physical_product_web_link,
+          clean.notes,
+          id,
+        ]
+      );
+      if (res.affectedRows === 0) {
+        await conn.rollback();
+        return null;
+      }
+
+      await conn.query('DELETE FROM album_musicians WHERE album_id = ?', [id]);
+      for (const m of clean.musicians) {
+        await conn.query(
+          'INSERT INTO album_musicians (album_id, role, name, tracks, sort_order) VALUES (?, ?, ?, ?, ?)',
+          [id, m.role, m.name, m.tracks ?? null, m.sort_order]
+        );
+      }
+
+      await conn.query('DELETE FROM songs WHERE album_id = ?', [id]);
+      for (const s of clean.songs) {
+        await conn.query(
+          `INSERT INTO songs (
+            album_id, disc_number, track_no, title_gr, title_en, execution_type, duration_min, duration_sec,
+            total_seconds, full_track, pot_pouri, isrc_code, iswc_code, autodia_code,
+            composer_gr, composer_en, songwriter_gr, songwriter_en, digital_web_link,
+            singer_gr, singer_en, aepi_percent, final_aepi_percent, notes, lyrics, sort_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            id,
+            s.disc_number || 1,
+            s.track_no,
+            s.title_gr,
+            s.title_en,
+            s.execution_type || '',
+            s.duration_min,
+            s.duration_sec,
+            s.total_seconds,
+            s.full_track ? 1 : null,
+            s.pot_pouri ? 1 : null,
+            s.isrc_code,
+            s.iswc_code,
+            s.autodia_code,
+            s.composer_gr,
+            s.composer_en,
+            s.songwriter_gr,
+            s.songwriter_en,
+            s.digital_web_link,
+            s.singer_gr,
+            s.singer_en,
+            s.aepi_percent,
+            s.final_aepi_percent,
+            s.notes,
+            s.lyrics,
+            s.sort_order,
+          ]
+        );
+      }
+
+      await conn.commit();
+      return await this.getAlbumFromMysqlPool(pool, id);
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+
+  public async syncLocalToMysql(options?: {
+    updateExisting?: boolean;
+    mysqlConfig?: Partial<MysqlConfig>;
+  }): Promise<AdditiveSyncResult> {
     const localAlbums: Album[] = [];
     if (this.sqliteDb) {
       const ids = this.sqliteAll<{ id: number }>('SELECT id FROM albums ORDER BY id ASC');
@@ -1022,15 +1457,51 @@ export class CatalogDatabase {
       localAlbums.push(...this.readLocalStore().albums);
     }
 
-    const existing = await this.listAlbums();
-    const { unique, skipped: skippedItems } = deduplicateAlbumBatch(localAlbums, existing);
+    let pool: Pool | null = this.mysqlConnected && this.mysqlPool ? this.mysqlPool : null;
+    let shouldClosePool = false;
 
-    let imported = 0;
-    for (const album of unique) {
-      await this.createAlbum(album);
-      imported += 1;
+    if (!pool) {
+      const incoming = options?.mysqlConfig;
+      const mergedPassword =
+        !incoming || incoming.password === undefined || incoming.password === '__KEEP_EXISTING__'
+          ? this.mysqlConfig.password
+          : incoming.password;
+      const candidateConfig: MysqlConfig = {
+        host: (incoming?.host ?? this.mysqlConfig.host ?? '').trim(),
+        port: Number(incoming?.port ?? this.mysqlConfig.port ?? 3306) || 3306,
+        database: (incoming?.database ?? this.mysqlConfig.database ?? 'discbase_catalog').trim() || 'discbase_catalog',
+        user: (incoming?.user ?? this.mysqlConfig.user ?? '').trim(),
+        password: mergedPassword,
+        ssl: incoming?.ssl ?? this.mysqlConfig.ssl,
+        autoConnect: this.mysqlConfig.autoConnect,
+      };
+      if (!candidateConfig.host || !candidateConfig.user) {
+        throw new Error('Enter your MySQL Host and Username to upload/update offline SQLite records to MySQL.');
+      }
+      try {
+        pool = await this.openMysqlPoolForConfig(candidateConfig);
+        shouldClosePool = true;
+      } catch (err) {
+        throw new Error(this.formatMysqlError(err, 'Unable to reach MySQL server to upload SQLite database.'));
+      }
     }
-    return { imported, skipped: skippedItems.length };
+
+    try {
+      const activePool = pool;
+      return await CatalogDatabase.syncAlbumsAdditive(
+        localAlbums,
+        {
+          listSummaries: () => this.listAlbumSummariesOnMysqlPool(activePool),
+          insertAlbum: (album) => this.insertAlbumOnMysqlPool(activePool, album),
+          updateAlbum: (id, album) => this.updateAlbumOnMysqlPool(activePool, id, album),
+        },
+        { updateExisting: options?.updateExisting !== false }
+      );
+    } finally {
+      if (shouldClosePool && pool) {
+        await pool.end().catch(() => {});
+      }
+    }
   }
 
   public async findDuplicateAlbum(candidate: Album, excludeId?: number): Promise<AlbumSummary | null> {

@@ -495,7 +495,7 @@ export const XlsxImporter: React.FC<XlsxImporterProps> = ({
             XLSX &amp; Numbers Spreadsheet Batch Import
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Upload .xlsx or Apple .numbers workbooks (including multi-CD releases and timestamped lyrics). Choose whether matching database albums are skipped or replaced in place.
+            Upload full catalog exports (Catalog Results), single-album .xlsx, or Apple .numbers workbooks (including multi-CD releases, album notes, song notes, and timestamped lyrics). Choose whether matching database albums are skipped or replaced in place.
           </p>
         </div>
 
