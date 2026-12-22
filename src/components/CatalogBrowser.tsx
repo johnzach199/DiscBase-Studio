@@ -11,6 +11,7 @@ interface CatalogBrowserProps {
   onSearchChange: (q: string) => void;
   onOpenAlbum: (id: number) => void;
   onDeleteAlbum: (id: number) => Promise<void>;
+  onDeleteAlbums?: (ids: number[]) => Promise<void>;
   onExportAlbum: (id: number, format: 'xlsx' | 'numbers') => void;
   onExportSearchResults: (categoryFilter: string, formatFilter: string) => void;
   onNewAlbum: () => void;
@@ -26,6 +27,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
   onSearchChange,
   onOpenAlbum,
   onDeleteAlbum,
+  onDeleteAlbums,
   onExportAlbum,
   onExportSearchResults,
   onNewAlbum,
@@ -36,6 +38,9 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
   const [formatFilter, setFormatFilter] = useState<string>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState<boolean>(false);
+  const [bulkDeleting, setBulkDeleting] = useState<boolean>(false);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -66,13 +71,56 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
     [filteredAlbums]
   );
 
+  const selectedInView = useMemo(() => {
+    const visibleSet = new Set(filteredAlbums.map((a) => a.id));
+    return selectedIds.filter((id) => visibleSet.has(id));
+  }, [filteredAlbums, selectedIds]);
+
+  const allVisibleSelected =
+    filteredAlbums.length > 0 && selectedInView.length === filteredAlbums.length;
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds([]);
+      setConfirmBulkDelete(false);
+    } else {
+      setSelectedIds(filteredAlbums.map((a) => a.id));
+    }
+  };
+
+  const toggleSelectOne = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+    setConfirmBulkDelete(false);
+  };
+
   const handleConfirmDelete = async (id: number) => {
     setDeletingId(id);
     try {
       await onDeleteAlbum(id);
+      setSelectedIds((prev) => prev.filter((item) => item !== id));
     } finally {
       setDeletingId(null);
       setConfirmDeleteId(null);
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (selectedInView.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      if (onDeleteAlbums) {
+        await onDeleteAlbums(selectedInView);
+      } else {
+        for (const id of selectedInView) {
+          await onDeleteAlbum(id);
+        }
+      }
+      setSelectedIds([]);
+    } finally {
+      setBulkDeleting(false);
+      setConfirmBulkDelete(false);
     }
   };
 
@@ -231,6 +279,62 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
 
       {/* High-Density Album Ledger Table */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+        {selectedInView.length > 0 && (
+          <div className="px-4 py-2.5 bg-red-50/80 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900/70 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-red-900 dark:text-red-200">
+              {selectedInView.length} album{selectedInView.length === 1 ? '' : 's'} selected
+            </span>
+            <div className="inline-flex items-center gap-2">
+              {confirmBulkDelete ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={bulkDeleting}
+                    onClick={handleConfirmBulkDelete}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-md cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>
+                      {bulkDeleting
+                        ? 'Deleting...'
+                        : `Confirm Delete (${selectedInView.length})`}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkDeleting}
+                    onClick={() => setConfirmBulkDelete(false)}
+                    className="px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-md cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBulkDelete(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Selected ({selectedInView.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedIds([]);
+                      setConfirmBulkDelete(false);
+                    }}
+                    className="px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-md cursor-pointer"
+                  >
+                    Clear Selection
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
         {loading ? (
           <div className="p-6 space-y-3" aria-busy="true" aria-label="Loading catalog">
             {[1, 2, 3].map((i) => (
@@ -267,34 +371,59 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  <th className="py-3 px-4 whitespace-nowrap">Catalog #</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Barcode</th>
-                  <th className="py-3 px-4">Album Title</th>
-                  <th className="py-3 px-4">Album Artist</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Label · Format</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Category</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Tracks</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Album Time</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Last Modified</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                  <th className="py-3 pl-3 pr-2 w-9">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all visible albums"
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-600 cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-3 px-3 whitespace-nowrap">Catalog #</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Barcode</th>
+                  <th className="py-3 px-3">Album Title</th>
+                  <th className="py-3 px-3">Album Artist</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Label · Format</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Category</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Tracks</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Album Time</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Last Modified</th>
+                  <th className="sticky right-0 z-10 py-3 px-3 text-right whitespace-nowrap bg-slate-50 dark:bg-slate-800 border-l border-slate-200 dark:border-slate-700 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
                 {filteredAlbums.map((album) => {
                   const isConfirming = confirmDeleteId === album.id;
+                  const isSelected = selectedInView.includes(album.id);
                   const activity = getAlbumActivityInfo(album.created_at, album.updated_at);
                   return (
                     <tr
                       key={album.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                      className={`group transition-colors ${
+                        isSelected
+                          ? 'bg-blue-50/40 dark:bg-blue-950/20'
+                          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
+                      }`}
                     >
-                      <td className="py-2.5 px-4 font-mono-tabular font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      <td className="py-2.5 pl-3 pr-2">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(album.id)}
+                          aria-label={`Select ${album.album_title}`}
+                          className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-600 cursor-pointer"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 font-mono-tabular font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
                         {album.catalog_number || '—'}
                       </td>
-                      <td className="py-2.5 px-4 font-mono-tabular text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <td className="py-2.5 px-3 font-mono-tabular text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         {album.barcode || '—'}
                       </td>
-                      <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100">
+                      <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">
                         <button
                           type="button"
                           onClick={() => onOpenAlbum(album.id)}
@@ -303,10 +432,10 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                           {album.album_title}
                         </button>
                       </td>
-                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">
+                      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">
                         {album.album_artist || '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         <span>{[album.label, album.format].filter(Boolean).join(' · ') || '—'}</span>
                         {(album.disc_count || 1) > 1 && (
                           <span className="ml-1.5 inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded">
@@ -314,20 +443,20 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         {album.album_music_category || '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono-tabular text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-mono-tabular text-slate-800 dark:text-slate-200 whitespace-nowrap">
                         {album.track_count}
                         <span className="text-xs text-slate-400 dark:text-slate-500 ml-1.5">
                           ({album.full_track_count}F / {album.pot_pouri_count}P)
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono-tabular text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-mono-tabular text-slate-800 dark:text-slate-200 whitespace-nowrap">
                         {album.album_time}
                       </td>
                       <td
-                        className="py-2.5 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400"
+                        className="py-2.5 px-3 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400"
                         title={activity?.tooltip}
                       >
                         {activity ? (
@@ -343,7 +472,13 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                           '—'
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                      <td
+                        className={`sticky right-0 z-10 py-2.5 px-3 text-right whitespace-nowrap border-l border-slate-200 dark:border-slate-800 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)] transition-colors ${
+                          isSelected
+                            ? 'bg-blue-50 dark:bg-slate-800'
+                            : 'bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800'
+                        }`}
+                      >
                         {isConfirming ? (
                           <div className="inline-flex items-center gap-1.5">
                             <button
@@ -368,7 +503,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                               type="button"
                               onClick={() => onOpenAlbum(album.id)}
                               aria-label={`Open ${album.album_title}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded cursor-pointer"
                             >
                               <FolderOpen className="w-3.5 h-3.5" />
                               <span>Open</span>
@@ -398,9 +533,10 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                               onClick={() => setConfirmDeleteId(album.id)}
                               aria-label={`Delete ${album.album_title}`}
                               title="Delete Album"
-                              className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 hover:bg-red-100 dark:hover:bg-red-900/60 rounded cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
                             </button>
                           </div>
                         )}

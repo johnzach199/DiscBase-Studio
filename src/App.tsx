@@ -190,6 +190,17 @@ export default function App() {
     }
   };
 
+  const handleDeleteAlbums = async (ids: number[]) => {
+    const uniqueIds = Array.from(new Set(ids));
+    for (const id of uniqueIds) {
+      const res = await fetch(`/api/albums/${id}`, { method: 'DELETE' });
+      if (res.ok && editingAlbum.id === id) {
+        setEditingAlbum(createEmptyAlbum());
+      }
+    }
+    await Promise.all([fetchAlbums(searchQuery), fetchDbStatus()]);
+  };
+
   const handleExportAlbum = (
     id: number,
     format: 'xlsx' | 'numbers' = 'xlsx',
@@ -279,6 +290,7 @@ export default function App() {
             onSearchChange={setSearchQuery}
             onOpenAlbum={handleOpenAlbum}
             onDeleteAlbum={handleDeleteAlbum}
+            onDeleteAlbums={handleDeleteAlbums}
             onExportAlbum={handleExportAlbum}
             onExportSearchResults={handleExportSearchResults}
             onNewAlbum={handleNewAlbum}
