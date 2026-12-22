@@ -128,16 +128,16 @@ jobs:
             const githubRef = process.env.GITHUB_REF || "";
             const githubRefName = process.env.GITHUB_REF_NAME || "";
             const normalizeSemver3 = (raw) => {
-              const cleaned = String(raw || "2.9.0").trim().replace(/^v/i, "");
+              const cleaned = String(raw || "3.0.0").trim().replace(/^v/i, "");
               const parts = cleaned.split(".");
-              const major = parts[0] || "2";
-              const minor = parts[1] || "9";
+              const major = parts[0] || "3";
+              const minor = parts[1] || "0";
               const patch = parts[2] || "0";
               return `${major}.${minor}.${patch}`;
             };
             const appVersion = githubRef.startsWith("refs/tags/") && githubRefName
               ? normalizeSemver3(githubRefName)
-              : normalizeSemver3(pkg.version || "2.9.0");
+              : normalizeSemver3(pkg.version || "3.0.0");
             const releaseTag = githubRef.startsWith("refs/tags/") && githubRefName
               ? githubRefName
               : ("v" + appVersion.replace(/\.0$/, ""));
