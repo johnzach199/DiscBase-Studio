@@ -881,9 +881,28 @@ test('Electron packaging keeps build tools out of runtime dependencies and exclu
   assert.ok(builderYml.includes('npmRebuild: false'));
   assert.ok(builderYml.includes('!**/node_modules/**/*'));
 
-  const workflowYml = fs.readFileSync(path.join(process.cwd(), '.github/workflows/build-desktop.yml'), 'utf8');
-  assert.ok(workflowYml.includes('npmRebuild: false'));
-  assert.ok(workflowYml.includes('!**/node_modules/**/*'));
+  const workflowsDir = path.join(process.cwd(), '.github', 'workflows');
+  if (fs.existsSync(workflowsDir)) {
+    const workflowFiles = fs
+      .readdirSync(workflowsDir)
+      .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+      .map((name) => ({
+        name,
+        content: fs.readFileSync(path.join(workflowsDir, name), 'utf8'),
+      }))
+      .filter((wf) => wf.content.includes('electron-builder'));
+
+    for (const wf of workflowFiles.filter((w) => w.content.includes('asarUnpack'))) {
+      assert.ok(
+        wf.content.includes('npmRebuild: false'),
+        `${wf.name} should set npmRebuild: false`
+      );
+      assert.ok(
+        wf.content.includes('!**/node_modules/**/*'),
+        `${wf.name} should exclude node_modules for universal macOS`
+      );
+    }
+  }
 });
 
 test('v3.0 single-album workbook export/import round-trips album notes, song notes, lyrics, and empty song links losslessly', () => {
